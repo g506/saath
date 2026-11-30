@@ -10,7 +10,7 @@ A Hindi/Hinglish family check-in app with one page and a **Parent / Children** t
 
 **Parent view**
 
-![Saath Parent view with daily progress and voice companion](docs/images/parent-view.png)
+![Saath Parent view with daily progress and voice companion](docs/images/parent-view-phone.png)
 
 **Children view**
 
