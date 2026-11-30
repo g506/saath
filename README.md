@@ -2,6 +2,8 @@
 
 A Hindi/Hinglish medicine companion prototype with persistent user accounts and a separate dummy family profile. React + FastAPI + PostgreSQL, with optional Vapi browser voice. Parent confirmation, family approval, and simulated pharmacy fulfilment share the same persisted records.
 
+![Saath family dashboard showing the dummy care profile, medicine reports, refill requests, and callback updates](docs/images/family-dashboard.png)
+
 ## Start with Docker
 
 ```sh
