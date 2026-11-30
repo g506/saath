@@ -1,8 +1,17 @@
 # Saath · साथ
 
-A Hindi/Hinglish medicine companion prototype with persistent user accounts and a separate dummy family profile. React + FastAPI + PostgreSQL, with optional Vapi browser voice. Parent confirmation, family approval, and simulated pharmacy fulfilment share the same persisted records.
+A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi voice and a Twilio number for outbound calls.
 
-![Saath family dashboard showing the dummy care profile, medicine reports, refill requests, and callback updates](docs/images/family-dashboard.png)
+![Saath Children view with parent call configuration and recorded answers](docs/images/family-dashboard.png)
+
+[Open Saath](https://saath-app-production.up.railway.app/)
+
+## One page, two views
+
+- **Children:** configure the parent’s phone number, call times, BP/sugar questions, medicine timings and walk question; review recorded answers on the same page. Care details and saved medicines expand inline.
+- **Parent:** a large Talk to Saath button, repeat/end controls, the latest spoken response and saved medicines.
+
+Switch views without leaving the page. Unsaved call-plan edits stay in place when switching. There is no sidebar, pharmacy console or Today/Requests/Calls/Activity navigation.
 
 ## Start with Docker
 
@@ -11,19 +20,22 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open http://localhost:8000 and create an account, or sign in to the shared dummy account with username **testuer** and password **tesuser**. New accounts start with their own parent/family names and an empty medicine plan. Add an existing prescribed plan from **Care profile**. Use the sharing icon for role-specific links that work on another browser or device and expire after seven days. Phone microphone use requires HTTPS; a plain LAN HTTP address does not enable live voice.
+Open http://localhost:8000 and create an account, or use the shared dummy account:
 
-The application requires sign-in; typed workflows work without voice credentials. Pharmacy fulfilment and catalogue prices are always simulated. Live voice requires a saved Vapi assistant and credentials; see [voice setup](docs/voice.md).
+- Username: **testuer**
+- Password: **tesuser**
 
-## Automated parent phone check-ins
+New accounts start with their own care profile and no sample medicines. In Children view, expand **Care details & saved medicines** to add an existing prescribed medicine, then set its exact times in the call plan.
 
-From **Family dashboard → Calls**, configure the parent’s number, call days/times and timezone, BP/sugar questions, exact saved medicine timings, and the daily walk question. Each call records separately confirmed answers. The child can review call history and incomplete check-ins in the app.
+## Voice and scheduled calls
 
-Try **Preview questionnaire** without dialing. Live calls use a Twilio number imported into Vapi and a saved check-in assistant. Plans start paused; shared dummy accounts cannot make phone calls. See the [phone check-in setup](docs/phone-checkins.md) for credentials, Twilio connection and scheduling behavior.
+**Preview questionnaire** works without phone credentials and does not dial or create health records. Live phone check-ins require a saved Vapi check-in assistant and your Twilio number imported into Vapi. Plans start paused; the shared dummy account cannot make live phone calls.
+
+See [phone check-in setup](docs/phone-checkins.md) for Twilio connection, credentials and scheduling behavior, and [browser voice setup](docs/voice.md) for the parent companion. Browser microphone access requires HTTPS or localhost.
 
 ## Develop without Docker
 
-Use Python 3.12 or 3.13 and Node 22+.
+Use Python 3.12/3.13 and Node 22+.
 
 ```sh
 python3 -m venv .venv
@@ -37,21 +49,19 @@ DATABASE_URL=sqlite:///./saath.db alembic upgrade head
 DATABASE_URL=sqlite:///./saath.db uvicorn apps.api.main:app --reload --port 8000
 ```
 
-SQLite is a local convenience. Docker and hosted deployments use PostgreSQL. For frontend hot reload, run `npm run dev` from `apps/web` alongside the API; Vite proxies `/api` to port 8000.
+SQLite is for local development. Docker and hosted deployments use PostgreSQL. For hot reload, run `npm run dev` from `apps/web` alongside the API; Vite proxies `/api` to port 8000.
 
 ```sh
 .venv/bin/python -m pytest tests -q
-cd apps/web && npm run build
+cd apps/web
+npm run build
+npm run test:e2e
 ```
 
-## Demo journey
+The browser tests use an installed Google Chrome and a running app at http://127.0.0.1:8000. See [verification](docs/verification.md), [API contract](docs/api-contract.md) and [deployment](docs/deployment.md).
 
-See [demo guide](docs/demo.md), [API contract](docs/api-contract.md), [deployment](docs/deployment.md), and [verification results](docs/verification.md).
+## Accounts and reports
 
-This is a prototype with fictional medicine plans, sample prices, capability links, and no real purchases or outbound messages. Phone calls require explicit configuration and parent agreement. Do not put real patient data into this demo. Dose reports describe what a parent reports; Saath does not prescribe, change dosing, or infer adherence from silence.
+Passwords use salted scrypt hashes. Browser sessions use revocable HttpOnly, SameSite cookies, with Secure enabled on HTTPS. Each registered account owns a separate care profile. The dummy account is shared and contains sample data only. Email verification and password recovery are not yet implemented.
 
-## Accounts
-
-Passwords use salted scrypt hashes. Browser login sessions use HttpOnly, SameSite cookies (Secure on HTTPS), expire after 30 days, and are revoked on sign-out. Account records and care profiles persist in PostgreSQL. Failed sign-in attempts are throttled. An account owner can use the three prototype views for their own care profile; the pharmacy view remains a simulation. Shared invitation links grant only their named role.
-
-`testuer` / `tesuser` is a deliberately shared dummy account. Its sample family and medicines are separate from registered accounts. Demo reset affects everyone using this one shared dummy profile, and cannot reset a registered user's profile. Username/password registration is supported; email verification and password recovery are not yet implemented.
+Saath records parent-confirmed reports. It does not diagnose, recommend medicines or change treatment. Unanswered questions stay unconfirmed. This prototype does not replace medical care.

@@ -1,65 +1,167 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, ArrowDownLeft, ArrowRight, Check, ChevronRight, Clock3, Heart, House, Leaf, Link2, LoaderCircle, Mic, Package, Phone, Pill, RotateCcw, ShieldCheck, ShoppingBag, Square, Users, Volume2, X } from 'lucide-react';
+import { Check, Leaf, LoaderCircle, LogOut, Mic, Pill, Square, Volume2, X } from 'lucide-react';
 import Vapi from '@vapi-ai/web';
 import './style.css';
 import { AccountGate } from './account';
 import { CallCheckins } from './checkin-calls';
-type Role = 'parent'|'family'|'merchant';
+
 type Row = Record<string, any>;
-type Session = {session_id:string;tokens:Partial<Record<Role,string>>;account?:boolean;user?:Row};
-const role:Role = location.pathname.startsWith('/parent')?'parent':location.pathname.startsWith('/merchant')?'merchant':'family';
-const labels:Record<string,string>={draft:'Draft · please confirm',awaiting_family_approval:'Needs your approval',awaiting_pharmacy_confirmation:'Waiting for pharmacy',confirmed:'Pharmacy confirmed',delivered:'Delivered',declined:'Declined by family',unavailable:'Unavailable · needs attention',cancelled:'Cancelled',requested:'Callback requested',acknowledged:'Acknowledged',proposed:'New time proposed',alternative_proposed:'New time proposed',completed:'Completed'};
-const money=(n:any)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n||0));
-const localDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
-const pretty=(s:any)=>s?new Date(s).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}):'Not yet provided';
-function App({initialSession,onSignOut}:{initialSession:Session;onSignOut:()=>Promise<void>}){
- const [session,setSession]=useState<Session|null>(initialSession),[data,setData]=useState<Row|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState('Today');
- const [task,setTask]=useState('refill'),[draft,setDraft]=useState<Row|null>(null),[checkDraft,setCheckDraft]=useState<Row|null>(null),[callbackPreview,setCallbackPreview]=useState<Row|null>(null);
- const [voice,setVoice]=useState<Row>({enabled:false}),[callState,setCallState]=useState('idle'),[spoken,setSpoken]=useState('Namaste. Main Saath hoon. Aapki madad ke liye yahin hoon.'),[transcript,setTranscript]=useState<string[]>([]);const vapi=useRef<Vapi|null>(null);
- const [links,setLinks]=useState(false),[resetOpen,setResetOpen]=useState(false),[settingsOpen,setSettingsOpen]=useState(false);
- async function api(path:string,body?:Row,token=session?.tokens[role]){const response=await fetch('/api'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Saath-Role':role,...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json().catch(()=>({detail:'Server returned an invalid response.'}));if(!response.ok)throw new Error(typeof result.detail==='string'?result.detail:JSON.stringify(result.detail||result));return result;}
+type View = 'parent' | 'children';
+type Session = {session_id:string; tokens:Record<string,string>; account?:boolean; user?:Row};
 
- async function refresh(){if(session)setData(await api('/context'));}
- useEffect(()=>{if(!session)return;refresh().catch(e=>setError(e.message));if(role==='parent')api('/voice/config').then(setVoice).catch(()=>{});const id=setInterval(()=>refresh().catch(()=>{}),2000);return()=>clearInterval(id);},[session]);
- async function action(path:string,body:Row,success:string){setBusy(true);setError('');try{const result=await api(path,body);await refresh();setNotice(success);return result;}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- const key=()=>crypto.randomUUID();
- const medicine=(id:string)=>data?.medicines.find((m:Row)=>m.id===id);
- const refills:Row[]=data?.refills||[],callbacks:Row[]=data?.callbacks||[],checkins:Row[]=data?.checkins||[],events:Row[]=data?.events||[];
- const pending=refills.filter(r=>r.status==='awaiting_family_approval'||r.status==='unavailable'&&!r.issue_resolved);
- async function startVoice(){if(!voice.enabled)return;setError('');try{setCallState('connecting');const currentVoice=await api('/voice/config');setVoice(currentVoice);if(!currentVoice.enabled)throw new Error(currentVoice.message||'Live voice is unavailable.');const client=new Vapi(currentVoice.public_key);vapi.current=client;client.on('call-start',()=>setCallState('listening'));client.on('call-end',()=>setCallState('idle'));client.on('speech-start',()=>setCallState('speaking'));client.on('speech-end',()=>setCallState('listening'));client.on('error',(e:any)=>{setError(e?.error?.message||e?.message||'Microphone unavailable. Allow microphone access in your browser, then try again.');setCallState('idle');});client.on('message',(m:any)=>{if(m.type==='transcript'&&m.transcriptType==='final'){setTranscript(t=>[...t,`${m.role}: ${m.transcript}`]);if(m.role==='assistant')setSpoken(m.transcript);}});const call=await client.start(currentVoice.assistant_id,{metadata:{saath_binding_nonce:currentVoice.binding_nonce}});if(call?.id)await api('/voice/bind',{call_id:call.id});}catch(e){vapi.current?.stop();setCallState('idle');setError((e as Error).message);}}
- function repeat(){if('speechSynthesis' in window){const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang='hi-IN';speechSynthesis.speak(utterance);}}
- function status(r:Row){return <span className={'status '+r.status}>{labels[r.status]||r.status}</span>;}
- function refillCard(r:Row){return <article className="request-card" key={r.id}><div className="request-top"><span className="icon-box"><Pill size={21}/></span><div className="grow"><h3>{r.medicine_name||medicine(r.medicine_id)?.name}</h3><p>{r.requested_packs} strip{r.requested_packs===1?'':'s'} · {r.remaining_tablets} tablets remaining</p></div>{status(r)}</div><div className="request-meta"><span><ShoppingBag size={15}/> {r.pharmacy||'Seva Pharmacy'} <small>Demo</small></span><strong>{money(r.quote)}</strong></div>{r.status==='delivered'&&<p className="delivery-record"><Check size={15}/><span>Simulated delivery recorded {pretty(r.delivered_at)}<br/><small>{r.delivery_source||'Demo pharmacy operator — simulated fulfilment'}</small></span></p>}{r.delivery_eta&&r.status!=='delivered'&&<p className="eta"><Clock3 size={15}/> Expected {pretty(r.delivery_eta)}</p>}{r.clarification_note&&<p className="callout">Family asks: {r.clarification_note}</p>}{r.status==='unavailable'&&<p className="callout">Pharmacy could not fulfil this request. {r.issue_resolved?'Family has resolved the issue.':'Waiting for the family to arrange a next step.'}</p>}
- {role==='family'&&r.status==='awaiting_family_approval'&&<><div className="actions"><button disabled={busy} onClick={()=>action(`/refills/${r.id}/decision`,{action:'approve',version:r.version,idempotency_key:key()},'Request approved. Pharmacy confirmation is pending.')}><Check size={16}/>Approve {money(r.quote)}</button><button className="secondary" disabled={busy} onClick={()=>action(`/refills/${r.id}/decision`,{action:'decline',version:r.version,idempotency_key:key()},'Request declined.')}><X size={16}/>Decline</button></div><form className="inline-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);action(`/refills/${r.id}/decision`,{action:'clarify',version:r.version,idempotency_key:key(),note:f.get('note')},'Clarification saved for the parent.');e.currentTarget.reset();}}><input name="note" aria-label="Clarification question" placeholder="Ask for clarification…" required/><button className="text-button" disabled={busy}>Ask <ArrowRight size={15}/></button></form></>}
- {role==='family'&&r.status==='unavailable'&&!r.issue_resolved&&<form className="inline-form" onSubmit={e=>{e.preventDefault();action(`/refills/${r.id}/resolve`,{note:new FormData(e.currentTarget).get('note')},'Issue resolved.');}}><input required name="note" aria-label="Resolution" placeholder="Record how you resolved this…"/><button disabled={busy}>Resolve</button></form>}
- {role==='merchant'&&r.status==='awaiting_pharmacy_confirmation'&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);action(`/refills/${r.id}/fulfil`,{action:'accept',version:r.version,idempotency_key:key(),delivery_eta:new Date(String(f.get('eta'))).toISOString()},'Accepted. Delivery estimate shared with the family.');}}><label>Delivery estimate (your device time)<input name="eta" type="datetime-local" required/></label><div className="actions"><button disabled={busy}><Check size={16}/>Accept request</button><button disabled={busy} type="button" className="secondary" onClick={()=>action(`/refills/${r.id}/fulfil`,{action:'unavailable',version:r.version,idempotency_key:key()},'Marked unavailable. Family notified in the dashboard.')}>Item unavailable</button></div></form>}
- {role==='merchant'&&r.status==='confirmed'&&<button disabled={busy} onClick={()=>action(`/refills/${r.id}/fulfil`,{action:'deliver',version:r.version,idempotency_key:key()},'Simulated delivery explicitly recorded.')}><Package size={16}/>Record simulated delivery</button>}
- </article>;}
- function callbackCard(c:Row){return <article className="request-card" key={c.id}><div className="request-top"><span className="icon-box peach"><Phone size={20}/></span><div className="grow"><h3>A little time to connect</h3><p>Call {c.recipient} · {pretty(c.requested_time)}</p></div>{status(c)}</div>{c.response&&<p className="callout">{c.response}</p>}{c.proposed_time&&<p>Proposed: {pretty(c.proposed_time)}</p>}{role==='family'&&c.status!=='completed'&&<><div className="actions"><button disabled={busy} onClick={()=>action(`/callbacks/${c.id}/respond`,{action:'acknowledge',response:'I have seen your request and will call.'},'Callback acknowledged.')}><Check size={16}/>Acknowledge</button><button disabled={busy||!['acknowledged','proposed','alternative_proposed'].includes(c.status)} className="secondary" onClick={()=>action(`/callbacks/${c.id}/respond`,{action:'complete',response:'Call completed by the family.'},'Callback explicitly marked completed.')}>Mark completed</button></div><form className="inline-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);action(`/callbacks/${c.id}/respond`,{action:'propose',proposed_time:new Date(String(f.get('time'))).toISOString(),response:String(f.get('response'))},'New callback time shared.');}}><input type="datetime-local" aria-label="Proposed callback time" name="time" required/><input name="response" aria-label="Callback response" placeholder="A message for the parent" required/><button className="secondary" disabled={busy}>Propose</button></form></>}</article>;}
- if(!data)return <div className="loading"><Leaf size={40}/><h2>Getting your family space ready</h2>{error?<><p role="alert">{error}</p><button className="secondary" onClick={onSignOut}>Return to sign in</button></>:<LoaderCircle className="spin"/>}</div>;
- const profile=data.profile;
- return <div className="app"><aside className="sidebar"><a className="brand" href="/family"><span className="brand-mark"><Leaf size={25}/></span>saath<span className="brand-hindi">साथ</span></a><p className="brand-caption">A LITTLE CLOSER, EVERY DAY</p><nav><a className={role==='family'?'active':''} href="/family"><House size={19}/>Family dashboard<ChevronRight size={15}/></a><a className={role==='parent'?'active':''} href="/parent"><Mic size={19}/>Parent companion<ChevronRight size={15}/></a><a className={role==='merchant'?'active':''} href="/merchant"><ShoppingBag size={19}/>Pharmacy console<ChevronRight size={15}/></a></nav><div className="sidebar-note"><span className="little-leaf"><Heart size={22}/></span><h3>Care, even from afar.</h3><p>A shared space for the small things that matter.</p></div><div className="sidebar-bottom"><span className="avatar">A</span><div><strong>{profile.family_name||'Ananya Sharma'}</strong><span>{profile.is_demo?'Dummy demo family':'Your care profile'}</span></div><ShieldCheck size={18}/></div></aside>
- <div className={'main-wrap role-'+role}><header className="topbar"><span><span className="live-dot"/> Shared family space</span><div><span className="demo-label">{profile.is_demo?'Dummy demo profile':'Your family account'}</span>{session?.account&&role==='family'&&<button className="text-button" onClick={()=>setSettingsOpen(!settingsOpen)}>Care profile</button>}<button className="text-button" onClick={()=>{vapi.current?.stop();onSignOut();}}>Sign out</button><button className="icon-button" aria-label="Share this demo session" onClick={async()=>{if(!links&&session?.account){try{const invites=await api('/sessions',{});setSession({...session,tokens:invites.tokens});}catch(e){setError((e as Error).message);return;}}setLinks(!links);}}><Link2 size={19}/></button><span className="avatar small">A</span></div></header>
- <main><div className="page-heading"><div><p className="eyebrow">{role==='family'?'YOUR FAMILY, TOGETHER':role==='parent'?'AAPKA APNA SAATH':'PHARMACY WORKSPACE'}</p><h1>{role==='family'?'Good to have you here.':role==='parent'?`Namaste, ${profile.name?.split(' ')[0]||'ji'}.`:'A smoother handoff.'}</h1><p>{role==='family'?`A little peace of mind. Here’s how ${profile.name||'your parent'} is doing.`:role==='parent'?'Dawai ho ya apnon se baat — main yahin hoon.':'Review family-approved refills and share a clear update.'}</p></div><div className="date-tag"><Clock3 size={17}/>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',timeZone:profile.timezone})}</div></div>
- {links&&<section className="share-panel"><h3>Continue on another device</h3><p>These links grant access to your care profile for seven days. Share only with the intended person. The pharmacy view simulates fulfilment.</p>{(['parent','family','merchant'] as Role[]).map(r=>session?.tokens[r]&&<div key={r}><strong>{r}</strong><input readOnly aria-label={`${r} invite link`} value={`${location.origin}/${r}#session=${session.session_id}&token=${session.tokens[r]}`}/><button className="secondary" onClick={()=>{navigator.clipboard.writeText(`${location.origin}/${r}#session=${session.session_id}&token=${session.tokens[r]}`).then(()=>setNotice('Invite link copied.')).catch(()=>setNotice('Select and copy the link shown.'));}}>Copy</button></div>)}</section>}
- {error&&<div className="alert" role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss error"><X size={16}/></button></div>}{notice&&<div className="notice" role="status"><Check size={17}/>{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss message"><X size={16}/></button></div>}
- {session?.account&&role==='family'&&(settingsOpen||(!data.medicines.length&&tab!=='Calls'))&&<ProfileSettings profile={profile} busy={busy} action={action}/>}
- {role==='family'&&<>{tab!=='Calls'&&<><section className="overview"><div className="family-hero"><div><span className="soft-label"><span className="live-dot"/> CONNECTED WITH CARE</span><h2>Small updates.<br/>A little more reassurance.</h2><p>{profile.name}’s medicine reports and requests,<br className="desktop"/> all in one thoughtful place.</p><a href="/parent">Open parent companion <ArrowRight size={17}/></a></div><div className="hero-art" aria-hidden="true"><div className="arch arch-back"/><div className="arch"><Leaf size={72} strokeWidth={1}/></div><span className="art-heart"><Heart size={24}/></span><span className="art-pill"><Pill size={24}/></span><span className="art-dot"/></div></div><div className="profile-card"><div className="profile-top"><span className="profile-avatar">{profile.name?.slice(0,1)||'R'}</span><span className="soft-label">CARE PROFILE</span></div><h3>{profile.name}</h3><p>{profile.language||'Hindi / Hinglish'} · {profile.timezone}</p><div className="profile-stat"><Pill size={18}/><span>{data.medicines.length} saved medicines</span><Check size={15}/></div><div className="profile-stat"><Users size={18}/><span>Family approval enabled</span><Check size={15}/></div></div></section><div className="stats"><div><span className="stat-icon green"><Pill size={20}/></span><div><span>Confirmed dose reports</span><strong>{checkins.filter(c=>c.confirmed&&c.date===localDate()).length}<small> today</small></strong></div></div><div><span className="stat-icon amber"><Clock3 size={20}/></span><div><span>Needs attention</span><strong>{pending.length}<small> request{pending.length===1?'':'s'}</small></strong></div></div><div><span className="stat-icon peach"><Phone size={20}/></span><div><span>Time to connect</span><strong>{callbacks.filter(c=>c.status!=='completed').length}<small> callback{callbacks.length===1?'':'s'}</small></strong></div></div></div></>}<div className="tabs">{['Today','Requests',...(session?.account?['Calls']:[]),'Activity'].map(t=><button className={tab===t?'selected':''} onClick={()=>setTab(t)} key={t}>{t}{t==='Requests'&&pending.length>0&&<span>{pending.length}</span>}</button>)}<span><span className="live-dot"/>Updates every 2 seconds</span></div>
- {tab==='Today'?<div className="dashboard-grid"><section><div className="section-title"><h2>Needs a little attention</h2><span>{pending.length+callbacks.filter(c=>c.status==='requested').length} open</span></div>{pending.length||callbacks.some(c=>c.status==='requested')?<>{pending.map(refillCard)}{callbacks.filter(c=>c.status==='requested').map(callbackCard)}</>:<div className="empty"><span className="icon-box"><Check size={23}/></span><h3>All caught up.</h3><p>New refill and callback requests will appear here.</p></div>}<div className="section-title spaced"><h2>Medicine check-ins</h2><span>Reported by parent</span></div>{checkins.filter(c=>c.confirmed).length?checkins.filter(c=>c.confirmed).slice().reverse().map(c=><div className="dose-row" key={c.id}><span className="icon-box"><Pill size={19}/></span><div className="grow"><strong>{medicine(c.medicine_id)?.name||c.medicine_name}</strong><p>{c.date} · {c.period}{c.dose_time?` · ${c.dose_time}`:''}{c.reason?` · ${c.reason}`:''}</p></div><span className={'status '+(c.status==='taken'?'confirmed':'unavailable')}>{c.status}</span></div>):<div className="empty compact"><p>No confirmed reports yet. A missing report stays unconfirmed.</p></div>}</section><aside className="right-column"><div className="section-title"><h2>Saved medicines</h2><ShieldCheck size={17}/></div><div className="medicine-list">{data.medicines.map((m:Row)=><div key={m.id}><span className="icon-box"><Pill size={19}/></span><h3>{m.name}<small>{m.strength}</small></h3><p>{m.label} · {Array.isArray(m.schedule)?m.schedule.join(' & '):m.schedule}</p><span>{m.pack_size} tablets / strip</span></div>)}</div><div className="care-note"><Heart size={21}/><h3>A moment means a lot.</h3><p>A familiar voice can make an ordinary day feel a little warmer.</p><button className="text-button" onClick={()=>setTab('Requests')}>See callback requests <ArrowRight size={16}/></button></div></aside></div>:tab==='Requests'?<section><div className="section-title"><h2>Refills & family requests</h2></div>{refills.filter(r=>r.status!=='draft').map(refillCard)}{callbacks.map(callbackCard)}{!refills.filter(r=>r.status!=='draft').length&&!callbacks.length&&<div className="empty"><Package size={30}/><h3>No requests yet</h3><p>Start a request from the parent companion.</p></div>}</section>:tab==='Calls'?<CallCheckins medicines={data.medicines}/>:<ActivityList events={events}/>}
- {profile.is_demo&&<div className="reset-area"><button className="text-button" onClick={()=>setResetOpen(!resetOpen)}><RotateCcw size={14}/>Reset this demo session</button>{resetOpen&&<div><p>This clears requests and reports only in this session.</p><button className="secondary" disabled={busy} onClick={async()=>{await action('/reset',{},'This demo session has been reset.');setResetOpen(false);}}>Confirm reset</button></div>}</div>}</>}
- {role==='parent'&&<div className="parent-layout"><section className="voice-card"><span className="soft-label">YOUR BROWSER COMPANION</span><div className={'voice-orb '+(callState!=='idle'?'listening':'')}><Leaf size={52} strokeWidth={1.4}/></div><h2>{callState==='idle'?'Baat karein?':callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':'I’m listening…'}</h2><p className="hindi">बातों में भी, देखभाल में भी — साथ।</p><button className="talk-button" disabled={!voice.enabled||callState!=='idle'} onClick={startVoice}><Mic size={23}/>Talk to Saath</button><p className="voice-mode">{voice.enabled?'Live browser voice · microphone required':voice.message||'Live voice is not configured. Use the key-free demo below.'}</p><div className="voice-controls"><button className="secondary" onClick={repeat}><Volume2 size={17}/>Repeat latest</button><button className="secondary" disabled={callState==='idle'} onClick={()=>{vapi.current?.stop();setCallState('idle');}}><Square size={15}/>End conversation</button></div><div className="latest-response"><span>LATEST RESPONSE</span><p lang="hi">{spoken}</p></div><details><summary>Development transcript</summary>{transcript.length?transcript.map((t,i)=><p key={i}>{t}</p>):<p>No live conversation recorded.</p>}</details></section>
- <section className="parent-tools"><div className="section-title"><h2>{profile.is_demo?'Key-free demo':'Your requests'}</h2><span>Typed workflow</span></div><p className="intro">Every confirmed action is saved to your care profile. Pharmacy quotes and fulfilment remain simulated.</p><div className="task-tabs">{[['refill','Refill'],['checkin','Check-in'],['callback','Family call']].map(([id,label])=><button className={task===id?'selected':''} onClick={()=>setTask(id)} key={id}>{label}</button>)}</div>
- {!data.medicines.length&&<p className="callout">No medicines saved yet. Add the existing prescribed medicine plan from Care profile in the family dashboard.</p>}{task==='refill'&&<><form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const r=await action('/refills/draft',{medicine_id:f.get('medicine_id'),remaining_tablets:Number(f.get('remaining_tablets')),requested_packs:Number(f.get('requested_packs')),...(draft?{draft_id:draft.id}:{})},'Draft prepared. Please check the details before confirming.');if(r)setDraft(r);}}><label>Which saved medicine?<select name="medicine_id">{data.medicines.map((m:Row)=><option key={m.id} value={m.id}>{m.name} {m.strength} · {m.label}</option>)}</select></label><div className="form-grid"><label>Tablets remaining<input type="number" name="remaining_tablets" min="0" max="1000" required defaultValue="3"/></label><label>Strips requested<input type="number" name="requested_packs" min="1" max="20" required defaultValue="1"/></label></div><p className="form-hint">Sample catalogue prices. No live pharmacy quote or purchase.</p><button disabled={busy}>{draft?'Update this draft':'Prepare refill'}<ArrowRight size={16}/></button></form>{draft&&<div className="confirmation"><span className="eyebrow">PLEASE CONFIRM · VERSION {draft.version}</span><h3>{draft.medicine_name||medicine(draft.medicine_id)?.name}</h3><p>{draft.remaining_tablets} tablets remain. Request {draft.requested_packs} strip(s) from demo {draft.pharmacy||'Seva Pharmacy'} for {money(draft.quote)}.</p><p>Correct the form above if needed. Confirmation sends this version to your family for approval.</p><button disabled={busy} onClick={async()=>{const r=await action(`/refills/${draft.id}/submit`,{version:draft.version,idempotency_key:key()},'Sent to your family for approval. Pharmacy has not confirmed yet.');if(r){setDraft(null);setSpoken('Aapki request parivaar ki manzoori ke liye bhej di hai. Pharmacy ki pushti abhi baaki hai.');}}}><Check size={17}/>Confirm & send for approval</button></div>}</>}
- {task==='checkin'&&<><form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const r=await action('/checkins/draft',Object.fromEntries(f),'Check the medicine, date and dose before confirming.');if(r)setCheckDraft(r);}}><label>Saved medicine<select name="medicine_id">{data.medicines.map((m:Row)=><option key={m.id} value={m.id}>{m.name} · {m.label}</option>)}</select></label><div className="form-grid"><label>Date (India)<input type="date" name="date" defaultValue={localDate()} required max={localDate()}/></label><label>Dose period<select name="period"><option value="morning">Morning</option><option value="evening">Evening</option></select></label></div><label>What happened?<select name="status"><option value="taken">Taken</option><option value="missed">Missed</option><option value="unsure">Unsure</option></select></label><label>Reason (optional)<input name="reason" placeholder="In your own words"/></label><button disabled={busy}>Prepare report<ArrowRight size={16}/></button></form>{checkDraft&&<div className="confirmation"><h3>Read back your report</h3><p>{medicine(checkDraft.medicine_id)?.name} · {checkDraft.date} · {checkDraft.period} · {checkDraft.status}</p>{checkDraft.reason&&<p>{checkDraft.reason}</p>}<button disabled={busy} onClick={async()=>{const r=await action(`/checkins/${checkDraft.id}/confirm`,{version:checkDraft.version,idempotency_key:key()},'Medicine report saved.');if(r)setCheckDraft(null);}}>Confirm report</button></div>}</>}
- {task==='callback'&&<><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);setCallbackPreview({recipient:f.get('recipient'),requested_time:new Date(String(f.get('time'))).toISOString()});}}><label>Who would you like to speak to?<input required name="recipient" defaultValue={profile.family_name||'Ananya'}/></label><label>When? (your device time)<input type="datetime-local" name="time" required/></label><button disabled={busy}>Review callback request<ArrowRight size={16}/></button></form>{callbackPreview&&<div className="confirmation"><h3>A call with {callbackPreview.recipient}</h3><p>{pretty(callbackPreview.requested_time)} · Asia/Kolkata</p><button disabled={busy} onClick={async()=>{const r=await action('/callbacks',{...callbackPreview,confirmed:true,idempotency_key:key()},'Callback requested. Your family has not acknowledged yet.');if(r)setCallbackPreview(null);}}>Confirm callback request</button></div>}</>}
- <div className="section-title spaced"><h2>Your latest updates</h2><button className="text-button" onClick={()=>refresh().then(()=>setNotice('Status refreshed from the database.')).catch(e=>setError(e.message))}><RotateCcw size={14}/>Refresh</button></div>{refills.slice().reverse().map(refillCard)}{callbacks.slice().reverse().map(callbackCard)}{!refills.length&&!callbacks.length&&<div className="empty compact"><p>Your requests and family responses will appear here.</p></div>}</section></div>}
- {role==='merchant'&&<><div className="simulation-banner"><ShieldCheck size={23}/><div><strong>Demo pharmacy — fulfilment simulated</strong><p>Sample catalogue and prices. Actions update the shared application; no medicines are purchased or physically delivered.</p></div></div><div className="section-title"><h2>Approved requests</h2><span>Only family-approved requests can be accepted</span></div>{refills.filter(r=>['awaiting_pharmacy_confirmation','confirmed','delivered','unavailable'].includes(r.status)).length?refills.filter(r=>['awaiting_pharmacy_confirmation','confirmed','delivered','unavailable'].includes(r.status)).map(refillCard):<div className="empty"><ShoppingBag size={35}/><h3>Ready when the family is.</h3><p>Approved refill requests will appear here automatically.</p></div>}<div className="section-title spaced"><h2>Pharmacy activity</h2></div><ActivityList events={events.filter(e=>e.actor==='merchant')}/></>}
- <footer><span className="footer-brand"><Leaf size={14}/>saath</span><span>Thoughtful care. Shared with family.</span><span>Prototype · All times in India unless specified</span></footer></main></div></div>;
+function initialView(session:Session):View {
+  if (!session.account) return session.tokens.parent ? 'parent' : 'children';
+  if (location.pathname.startsWith('/parent')) return 'parent';
+  if (location.pathname.startsWith('/family') || location.pathname.startsWith('/merchant')) return 'children';
+  return localStorage.getItem('saath-view') === 'parent' ? 'parent' : 'children';
 }
-function ActivityList({events}:{events:Row[]}){return <section className="activity-list">{events.length?events.slice().reverse().map(e=><div key={e.id}><span className="timeline-dot"><Activity size={15}/></span><div className="grow"><h3>{String(e.action||'Update').replaceAll('_',' ')}</h3><p>{typeof e.detail==='string'?e.detail:JSON.stringify(e.detail)}</p><span>{e.actor} · {pretty(e.created_at)}</span></div></div>):<div className="empty"><Activity size={30}/><h3>A fresh start</h3><p>Confirmed actions and updates will build your activity history.</p></div>}</section>;}
-createRoot(document.getElementById('root')!).render(<AccountGate render={(session,signOut)=><App initialSession={session} onSignOut={signOut}/>}/>);
 
-function ProfileSettings({profile,busy,action}:{profile:Row;busy:boolean;action:(path:string,body:Row,message:string)=>Promise<any>}){
- return <section className="profile-settings"><div className="section-title"><h2>Your care profile</h2><span>Only add an existing prescribed plan</span></div><div className="profile-settings-grid"><form onSubmit={e=>{e.preventDefault();action('/profile',Object.fromEntries(new FormData(e.currentTarget)),'Care profile saved.');}}><label>Parent’s name<input name="name" required maxLength={100} defaultValue={profile.name}/></label><label>Linked family member<input name="family_name" required maxLength={100} defaultValue={profile.family_name}/></label><button disabled={busy}>Save profile</button></form><form onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const r=await action('/medicines',{...Object.fromEntries(f),pack_size:Number(f.get('pack_size')),price:Number(f.get('price'))},'Saved medicine added.');if(r)form.reset();}}><h3>Add a saved medicine</h3><div className="form-grid"><label>Medicine name<input name="name" required maxLength={100}/></label><label>Prescribed strength<input name="strength" placeholder="From the saved prescription" required maxLength={100}/></label></div><label>Familiar spoken label<input name="label" placeholder="e.g. Subah wali dawai" required maxLength={100}/></label><div className="form-grid"><label>Scheduled period<select name="period"><option value="morning">Morning</option><option value="evening">Evening</option></select></label><label>Tablets per strip<input type="number" name="pack_size" required min={1} max={1000}/></label></div><label>Sample price per strip (₹)<input type="number" name="price" required min={0} max={100000}/></label><p className="form-hint">This price is for the pharmacy simulation. Saath does not recommend medicines or dosing changes.</p><button disabled={busy}>Add saved medicine</button></form></div></section>;
+function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) {
+  const [view,setView] = useState<View>(()=>initialView(session));
+  const [data,setData] = useState<Row|null>(null);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [voice,setVoice] = useState<Row>({enabled:false});
+  const [callState,setCallState] = useState('idle');
+  const [spoken,setSpoken] = useState('Tap Talk to Saath to begin.');
+  const [transcript,setTranscript] = useState<string[]>([]);
+  const [doseTimes,setDoseTimes] = useState<Row[]>([]);
+  const vapi = useRef<Vapi|null>(null);
+  const callGeneration = useRef(0);
+  const role = view === 'parent' ? 'parent' : 'family';
+  const authorized = !!session.account || !!session.tokens[role];
+
+  const api = useCallback(async(path:string,body?:Row)=>{
+    const token = session.account ? undefined : session.tokens[role];
+    const response = await fetch('/api'+path, {
+      method:body?'POST':'GET',
+      headers:{'Content-Type':'application/json','X-Saath-Role':role,...(token?{Authorization:`Bearer ${token}`}:{})},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(typeof result.detail==='string'?result.detail:'Could not complete this action.');
+    return result;
+  },[role,session]);
+
+  useEffect(()=>{
+    localStorage.setItem('saath-view',view);
+    if (location.pathname!=='/') history.replaceState(null,'','/');
+  },[view]);
+
+  useEffect(()=>{
+    if (!authorized) return;
+    let active=true;
+    const load=()=>api('/context').then(result=>{if(active)setData(result);}).catch(e=>{if(active)setError(e.message);});
+    load();
+    if (view==='parent') {
+      api('/voice/config').then(result=>{if(active)setVoice(result);}).catch(e=>{if(active)setError(e.message);});
+      if (session.account) api('/checkin-calls/plan').then(p=>{if(active)setDoseTimes(p.config.medicine_times);}).catch(()=>{});
+    }
+    const timer=setInterval(load,5000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[api,authorized,view,session.account]);
+
+  useEffect(()=>()=>{callGeneration.current++;vapi.current?.stop();},[]);
+
+  function switchView(next:View) {
+    if (next===view) return;
+    callGeneration.current++;vapi.current?.stop();
+    window.speechSynthesis?.cancel();
+    window.scrollTo(0,0);
+    setCallState('idle');setError('');setNotice('');setView(next);
+  }
+
+  async function action(path:string,body:Row,message:string) {
+    setBusy(true);setError('');
+    try {
+      const result=await api(path,body);
+      setData(await api('/context'));
+      setNotice(message);
+      return result;
+    } catch(e) {setError((e as Error).message);}
+    finally {setBusy(false);}
+  }
+
+  async function startVoice() {
+    setError('');setCallState('connecting');
+    const generation=++callGeneration.current;
+    try {
+      const config=await api('/voice/config');
+      if(generation!==callGeneration.current)return;
+      setVoice(config);
+      if (!config.enabled) throw new Error(config.message||'Voice calling is not configured yet.');
+      const client=new Vapi(config.public_key);vapi.current=client;
+      client.on('call-start',()=>setCallState('listening'));
+      client.on('call-end',()=>setCallState('idle'));
+      client.on('speech-start',()=>setCallState('speaking'));
+      client.on('speech-end',()=>setCallState('listening'));
+      client.on('error',(e:any)=>{setError(e?.error?.message||e?.message||'Allow microphone access in your browser and try again.');setCallState('idle');});
+      client.on('message',(m:any)=>{
+        if (m.type==='transcript' && m.transcriptType==='final') {
+          setTranscript(t=>[...t,`${m.role}: ${m.transcript}`]);
+          if (m.role==='assistant') setSpoken(m.transcript);
+        }
+      });
+      const call=await client.start(config.assistant_id,{metadata:{saath_binding_nonce:config.binding_nonce}});
+      if(generation!==callGeneration.current){client.stop();return;}
+      if (call?.id) await api('/voice/bind',{call_id:call.id});
+    } catch(e) {if(generation!==callGeneration.current)return;vapi.current?.stop();setCallState('idle');setError((e as Error).message);}
+  }
+
+  function repeat() {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(spoken);
+    utterance.lang=data?.profile.language==='English'?'en-IN':'hi-IN';
+    window.speechSynthesis.speak(utterance);
+  }
+
+  const profile=data?.profile;
+  return <div className={'single-app mode-'+view}>
+    <header className="single-header">
+      <div className="brand"><span className="brand-mark"><Leaf size={25}/></span>saath<span className="brand-hindi">साथ</span></div>
+      <div className="single-header-actions">
+        <button className="signout-control" onClick={()=>{callGeneration.current++;vapi.current?.stop();window.speechSynthesis?.cancel();onSignOut();}} aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>
+        <div className="view-toggle" role="group" aria-label="App view">
+          <button type="button" aria-pressed={view==='parent'} disabled={!session.account&&!session.tokens.parent} onClick={()=>switchView('parent')}>Parent</button>
+          <button type="button" aria-pressed={view==='children'} disabled={!session.account&&!session.tokens.family} onClick={()=>switchView('children')}>Children</button>
+        </div>
+      </div>
+    </header>
+    <main className="single-main">
+      {error&&<div className="alert" role="alert">{error}<button className="icon-button" aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
+      {notice&&<div className="notice" role="status"><Check size={17}/>{notice}<button className="icon-button" aria-label="Dismiss message" onClick={()=>setNotice('')}><X size={16}/></button></div>}
+      {!authorized?<div className="empty"><h1>Please sign in to your account</h1><p>This invitation does not include either app view.</p><button onClick={onSignOut}>Return to sign in</button></div>:!data?<div className="loading"><Leaf size={36}/><h2>Opening your family space</h2>{error?<button onClick={onSignOut}>Return to sign in</button>:<LoaderCircle className="spin"/>}</div>:<>
+        <div className="children-view" data-testid="children-view" hidden={view!=='children'}>
+          <div className="single-page-title"><p className="eyebrow">A LITTLE CLOSER, EVERY DAY</p><h1>Good to have you here.</h1><p>Set up {profile.name}’s check-ins and see their answers, all in one place.</p>{profile.is_demo&&<span className="demo-label">Dummy demo profile</span>}</div>
+          {session.account?<CallCheckins medicines={data.medicines} careDetails={<CareDetails profile={{...profile,_hasMedicines:!!data.medicines.length}} busy={busy} action={action}/>}/>:<div className="call-plan-card"><h2>{profile.name}’s latest check-ins</h2><p>Sign in to your own account to configure calls and medicine timings.</p><button onClick={onSignOut}>Sign in</button><ReportedAnswers observations={data.observations||[]}/></div>}
+        </div>
+        <div className="parent-view" data-testid="parent-view" hidden={view!=='parent'}>
+          <div className="single-page-title"><p className="eyebrow">AAPKA APNA SAATH</p><h1>Namaste, {profile.name?.split(' ')[0]||'ji'}.</h1><p>Dawai ho ya apnon se baat — main yahin hoon.</p>{profile.is_demo&&<span className="demo-label">Dummy demo profile</span>}</div>
+          <div className="parent-companion-card">
+            <div className={'voice-orb '+(callState!=='idle'?'listening':'')}><Leaf size={52} strokeWidth={1.4}/></div>
+            <h2>{callState==='idle'?'Baat karein?':callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':'I’m listening…'}</h2>
+            <p className="hindi">बातों में भी, देखभाल में भी — साथ।</p>
+            <button className="talk-button" disabled={!voice.enabled||callState!=='idle'} onClick={startVoice}><Mic size={24}/>Talk to Saath</button>
+            <p className="voice-mode">{voice.enabled?'Live browser voice · microphone required':'Voice calling is not connected yet. Your family can set up phone check-ins in Children view.'}</p>
+            <div className="voice-controls"><button className="secondary" onClick={repeat}><Volume2 size={18}/>Repeat latest</button><button className="secondary" disabled={callState==='idle'} onClick={()=>{vapi.current?.stop();setCallState('idle');}}><Square size={16}/>End conversation</button></div>
+            <div className="latest-response" aria-live="polite"><span>LATEST RESPONSE</span><p lang={profile.language==='English'?'en':'hi'}>{spoken}</p></div>
+            {!!data.medicines.length&&<div className="parent-medicines"><h3>Your saved medicines</h3>{data.medicines.map((m:Row)=>{const times=doseTimes.find((entry:Row)=>entry.medicine_id===m.id)?.times;return <div key={m.id}><Pill size={20}/><span><strong>{m.name} {m.strength}</strong><small>{m.label}{times?.length?' · '+times.join(', '):''}</small></span></div>;})}</div>}
+            {!!transcript.length&&<details className="conversation-transcript"><summary>Conversation transcript</summary>{transcript.map((line,i)=><p key={i}>{line}</p>)}</details>}
+          </div>
+        </div></>}
+    </main>
+  </div>;
+}
+
+function ReportedAnswers({observations}:{observations:Row[]}) {
+  return <div className="recorded-answers">{observations.slice(0,10).map(o=><div key={o.id}><span>{o.question?.label||o.kind}</span><strong>{o.answer?.status==='measured'?(o.kind==='bp'?`${o.answer.systolic} / ${o.answer.diastolic} mmHg`:`${o.answer.value} ${o.answer.unit}`):o.answer?.status}</strong></div>)}</div>;
+}
+
+createRoot(document.getElementById('root')!).render(<AccountGate render={(session,signOut)=><App session={session} onSignOut={signOut}/>}/>);
+
+function CareDetails({profile,busy,action}:{profile:Row;busy:boolean;action:(path:string,body:Row,message:string)=>Promise<any>}){
+ return <details className="care-details" open={!profile._hasMedicines}><summary>Care details & saved medicines</summary><div className="profile-settings"><div className="section-title"><h3>Your care profile</h3><span>Only add an existing prescribed plan</span></div><div className="profile-settings-grid"><form onSubmit={e=>{e.preventDefault();action('/profile',Object.fromEntries(new FormData(e.currentTarget)),'Care profile saved.');}}><label>Parent’s name<input name="name" required maxLength={100} defaultValue={profile.name}/></label><label>Linked family member<input name="family_name" required maxLength={100} defaultValue={profile.family_name}/></label><button disabled={busy}>Save profile</button></form><form onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const r=await action('/medicines',{...Object.fromEntries(f),pack_size:1,price:0},'Saved medicine added.');if(r)form.reset();}}><h3>Add a saved medicine</h3><div className="form-grid"><label>Medicine name<input name="name" required maxLength={100}/></label><label>Prescribed strength<input name="strength" placeholder="From the saved prescription" required maxLength={100}/></label></div><label>Familiar spoken label<input name="label" placeholder="e.g. Subah wali dawai" required maxLength={100}/></label><label>Usual dose period<select name="period"><option value="morning">Morning</option><option value="evening">Evening</option></select></label><p className="form-hint">Set exact dose times below. Use the existing prescribed plan; Saath does not recommend treatment changes.</p><button disabled={busy}>Add saved medicine</button></form></div></div></details>;
 }

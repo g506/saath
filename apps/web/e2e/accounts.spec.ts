@@ -13,7 +13,7 @@ test('demo sign-in rejects a wrong password, persists on reload, and signs out',
   await page.getByLabel('Password',{exact:true}).fill('tesuser');
   await page.getByRole('button',{name:'Sign in',exact:true}).last().click();
   await expect(page.getByRole('heading',{name:'Good to have you here.'})).toBeVisible();
-  await expect(page.getByText('Dummy demo profile',{exact:true})).toBeVisible();
+  await expect(page.getByTestId('children-view').getByText('Dummy demo profile',{exact:true})).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading',{name:'Good to have you here.'})).toBeVisible();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();

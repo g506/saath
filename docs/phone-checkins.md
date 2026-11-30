@@ -1,6 +1,6 @@
 # Parent phone check-ins
 
-The signed-in family account can configure automated Hindi/Hinglish or English phone check-ins from **Family dashboard → Calls**.
+The signed-in family account can configure automated Hindi/Hinglish or English phone check-ins from **Children** view using the top-right toggle.
 
 ## What the child configures
 
@@ -13,7 +13,7 @@ The signed-in family account can configure automated Hindi/Hinglish or English p
 
 BP, sugar and walk questions are asked at each configured call. Medicine questions cover the doses due since the previous configured call time. A morning call can therefore ask separately about a late dose yesterday and a morning dose today; each question includes its precise local date/time. Saath records reports, not prescribing decisions or medical interpretations.
 
-New users add existing prescribed medicines under **Care profile** first. The shared `testuer` account can preview questionnaires but cannot enable or place live calls.
+New users add existing prescribed medicines under **Care details & saved medicines** first. The shared `testuer` account can preview questionnaires but cannot enable or place live calls.
 
 ## Connect your Twilio number to Vapi
 
@@ -58,7 +58,7 @@ The secret-free configuration generator is `config/voice/build_checkin_assistant
 2. The scheduler claims a durable daily slot in PostgreSQL, saves the questionnaire and plan version, and dispatches one outbound Vapi call.
 3. Saath announces it is automated, confirms the intended parent's identity and asks permission to continue. Health questions remain hidden from the assistant's context until these are confirmed. A refusal or wrong person ends the questionnaire.
 4. For each answer, Saath prepares a structured draft, reads it back, and saves only the confirmed version. Corrections replace that question's draft and require confirmation again.
-5. The family sees each call and its confirmed answers under **Calls**. BP keeps upper/lower values in mmHg. Sugar retains its explicit unit and reading context. Medicine reports retain dose date/time. Walk reports retain yes/no/unsure and minutes when supplied.
+5. The family sees each call and its confirmed answers in **Children** view. BP keeps upper/lower values in mmHg. Sugar retains its explicit unit and reading context. Medicine reports retain dose date/time. Walk reports retain yes/no/unsure and minutes when supplied.
 
 Unknown answers are never filled from transcripts or call summaries. No answer, busy, errors, refusal and partial calls remain visible. Unanswered medicines are not marked missed. This implementation stores confirmed structured reports; Vapi and Twilio audio recording are disabled in the supplied assistant config.
 

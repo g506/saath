@@ -11,11 +11,8 @@ test('child saves call questions and previews confirmed readings without dialing
  await page.getByLabel('Medicine name',{exact:true}).fill('Existing medicine');
  await page.getByLabel('Prescribed strength',{exact:true}).fill('5 mg');
  await page.getByLabel('Familiar spoken label',{exact:true}).fill('Saved morning dose');
- await page.getByLabel('Tablets per strip',{exact:true}).fill('10');
- await page.getByLabel('Sample price per strip (₹)',{exact:true}).fill('42');
  await page.getByRole('button',{name:'Add saved medicine',exact:true}).click();
  await expect(page.getByText('Saved medicine added.',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Calls',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Parent phone check-ins',exact:true})).toBeVisible();
  await page.getByLabel('Parent’s phone number',{exact:true}).fill('+919876543210');
  const indiaClock=(date:Date)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
@@ -59,7 +56,6 @@ test('child saves call questions and previews confirmed readings without dialing
  await expect(preview.getByLabel('Systolic',{exact:true})).toHaveValue('');
  await page.getByRole('button',{name:'Close preview',exact:true}).click();
  await page.reload();
- await page.getByRole('button',{name:'Calls',exact:true}).click();
  await expect(page.locator('.call-record').getByText('125 / 80 mmHg',{exact:true})).toBeVisible();
  await expect(page.locator('.call-record').getByText('Completed',{exact:true})).toBeVisible();
  await page.setViewportSize({width:390,height:844});

@@ -1,13 +1,13 @@
 # Demonstrating Saath
 
-1. Open `/parent` and sign in with **testuer** / **tesuser** for the shared dummy profile, or create an account for an isolated care profile. New accounts need a saved medicine added from **Care profile** in `/family`. Open the sharing controls and copy the family and pharmacy links to your second device. Treat these links as access credentials for this demo session.
-2. In the key-free demo, choose a saved medicine, enter two tablets remaining and one strip, then prepare a refill. Correct remaining stock to three and prepare again. Confirm the read-back. There should be one submitted request for three remaining tablets and one requested pack.
-3. In `/family`, review the exact medicine, quantity and sample quote. Approve. The parent sees that pharmacy confirmation is pending; no delivery time is invented.
-4. In `/merchant`, accept the approved request and supply a delivery estimate. The console is explicitly simulated. The parent sees the saved estimate. Mark delivered only when demonstrating explicit simulated completion.
-5. Create another request, approve it, and mark it unavailable at the pharmacy. An unresolved issue remains visible for family review until explicitly resolved.
-6. Record today's morning dose and yesterday's evening dose as separate reports, confirming each read-back. Unreported doses stay unconfirmed.
-7. Request a callback at a specific local time and confirm it. Acknowledge or propose a new time in the family view. Passing the requested time does not complete it.
-8. Refresh every screen. Records remain in the database. Demo reset clears the shared dummy profile for everyone using `testuer`; registered accounts are unaffected. Reset is unavailable for registered profiles.
+1. Open `/` and sign in with **testuer** / **tesuser** for the shared dummy profile, or create an account for your own care profile.
+2. Use the top-right **Parent / Children** toggle. Both modes use the same page and saved care profile; there is no sidebar or separate pharmacy screen.
+3. In Children view, expand **Care details & saved medicines** to enter an existing prescribed medicine. Set its exact times in the call plan.
+4. Configure the parent’s number, days, call times, timezone, BP/sugar options and walk question. Save the plan paused while the phone provider is being connected.
+5. Choose **Preview questionnaire**. Enter a BP reading, correct it, read it back and confirm. Record sugar as not measured if unknown, a separate medicine dose answer, and the walk response. Preview answers remain labelled preview and do not become health records.
+6. Reload and inspect the recorded preview. Start another preview and check that its answers begin empty.
+7. Switch to Parent view to see the voice companion and saved medicines. Switch back without navigation; unsaved call-plan edits are preserved.
+8. After provider setup, confirm the parent agreed and place an authorized live test with **Call parent now**, then enable scheduled calls. See [phone check-ins](phone-checkins.md).
 
 ## Live voice acceptance
 
@@ -23,4 +23,4 @@ Also test pauses, interruptions, an ambiguous medicine, denied microphone access
 
 ## Boundaries
 
-Catalogue quotes are sample prices. The pharmacy console simulates fulfilment. Callback requests appear inside Saath only. There is no WhatsApp delivery or outbound calling. The parent companion uses browser voice. The separate Calls tab supports outbound phone check-ins when configured; see [phone check-ins](phone-checkins.md). No generated voice conversation or transcript is substituted when credentials or microphone access are unavailable.
+The parent companion uses browser voice. Children view configures outbound phone check-ins when connected to Vapi and Twilio. No WhatsApp messages are sent. The old pharmacy/refill screens are not part of this interface. No generated voice conversation or transcript is substituted when credentials or microphone access are unavailable.

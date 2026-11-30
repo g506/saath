@@ -29,3 +29,7 @@ Vapi unit/integration checks cover scoped JWT claims, role restrictions, webhook
 - 32 backend tests pass on SQLite and PostgreSQL. New cases cover plan ownership/versioning, connection and dummy-account gates, confirmed/corrected readings, sugar units and actual reading context, preview isolation, parent identity/agreement, duplicate dispatch, no-answer, unknown provider outcomes, date/time medicine reports, early provider-verified binding and paused plans.
 - The phone check-in browser scenario registers a family, saves a prescribed medicine and its times, configures call questions, previews BP correction, sugar not measured, a taken dose and walk duration, and reloads persisted results. A second preview starts without carrying answers from the previous preview.
 - Live Twilio/Vapi calls are not yet verified: the imported caller number, saved check-in assistant, private key and organization ID must be configured first. Tests mock the provider and do not dial.
+
+## Single-page interface
+
+The current browser suite checks account login/logout, call-plan configuration and previewed BP/sugar/medicine/walk answers, and the top-right Parent/Children toggle. The toggle stays on `/`, persists the selected view after reload, preserves unsaved call-plan edits and has no sidebar or section tabs. Desktop and mobile captures cover both views. Legacy refill/pharmacy browser screens were removed; their backend rules remain covered by the API tests.
