@@ -17,6 +17,10 @@ test('one page switches between children and parent views without other navigati
   expect(await page.evaluate(()=>window.scrollY)).toBe(0);
   await expect(page.getByTestId('children-view')).toBeHidden();
   await expect(page.getByRole('button',{name:'Talk to Saath',exact:true})).toBeVisible();
+  const phone=page.getByRole('region',{name:'Saath call screen',exact:true});
+  await expect(phone.getByRole('heading',{name:'Saath',exact:true})).toBeVisible();
+  await expect(phone.getByRole('button',{name:'Mute microphone',exact:true})).toBeDisabled();
+  await expect(phone.getByLabel('Call duration',{exact:true})).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await page.screenshot({path:testInfo.outputPath('parent-desktop.png'),fullPage:true});
   await toggle.getByRole('button',{name:'Children',exact:true}).click();
@@ -25,6 +29,7 @@ test('one page switches between children and parent views without other navigati
   await page.reload();
   await expect(page.getByTestId('parent-view')).toBeVisible();
   await page.setViewportSize({width:390,height:844});
+  await expect(page.getByRole('button',{name:'Talk to Saath',exact:true})).toBeInViewport({ratio:1});
   await page.screenshot({path:testInfo.outputPath('parent-mobile.png'),fullPage:true});
   await toggle.getByRole('button',{name:'Children',exact:true}).click();
   await expect(page.getByTestId('children-view')).toBeVisible();
@@ -32,4 +37,25 @@ test('one page switches between children and parent views without other navigati
   const viewport=await page.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth}));
   expect(viewport.content).toBeLessThanOrEqual(viewport.width);
   await page.screenshot({path:testInfo.outputPath('children-mobile.png'),fullPage:true});
+});
+
+
+test('phone screen cancels a connecting call without starting the provider',async({page})=>{
+ let requests=0,pending:any=null,providerRequests=0;
+ const config={enabled:true,public_key:'test-key',assistant_id:'test-assistant',binding_nonce:'test-nonce'};
+ await page.route('**/api/voice/config',async route=>{requests++;if(requests===1)await route.fulfill({json:config});else pending=route;});
+ await page.route('https://api.vapi.ai/**',async route=>{providerRequests++;await route.abort();});
+ await page.goto('/parent');
+ await page.getByRole('button',{name:'Sign in to demo',exact:true}).click();
+ const phone=page.getByRole('region',{name:'Saath call screen',exact:true});
+ await expect(phone.getByRole('button',{name:'Talk to Saath',exact:true})).toBeEnabled();
+ await phone.getByRole('button',{name:'Talk to Saath',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Connecting…');
+ await expect.poll(()=>pending!==null).toBe(true);
+ await phone.getByRole('button',{name:'End conversation',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Call ended');
+ await pending.fulfill({json:config});
+ await expect(phone.getByRole('button',{name:'Talk to Saath',exact:true})).toBeEnabled();
+ await expect(phone.getByLabel('Call duration',{exact:true})).toHaveCount(0);
+ expect(providerRequests).toBe(0);
 });

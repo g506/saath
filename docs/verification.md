@@ -52,3 +52,7 @@ The four-test Chrome suite checks latest-answer corrections, unconfirmed-dose ex
 ## Direct Twilio + OpenAI IVR
 
 37 backend tests pass with isolated SQLite and a separate Docker PostgreSQL database. All four Chrome browser scenarios also pass. New mocked-provider tests cover personalised Hindi consent, read-back and correction, saving only after confirmation, duplicate webhook delivery, invalid signatures/call binding, stale turns, extraction timeout, out-of-order status callbacks and strict OpenAI extraction requests with `store=false`. Provider lookup and OpenAI responses are mocked: no carrier delivery or real speech recognition has been claimed. Live calls still require a rotated Twilio token and OpenAI key.
+
+## Parent phone-style interface
+
+Parent view presents the browser companion as a phone-call screen. The timer starts only on the provider call-start event; mute requires a connected call; end cancels pending connection work. Five Chrome browser scenarios pass, including desktop/mobile layout, the on-screen mobile call button, and cancelling a delayed connection without contacting the voice provider. Carrier calls still take place through the parent’s actual phone; the browser screen does not pretend a phone-network call is active.

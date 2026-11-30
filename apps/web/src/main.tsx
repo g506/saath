@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Check, Leaf, LoaderCircle, LogOut, Mic, Pill, Square, Volume2, X } from 'lucide-react';
+import { Check, Leaf, LoaderCircle, LogOut, Mic, MicOff, Phone, PhoneOff, Pill, Volume2, X } from 'lucide-react';
 import Vapi from '@vapi-ai/web';
 import './style.css';
 import { AccountGate } from './account';
@@ -26,6 +26,10 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
   const [busy,setBusy] = useState(false);
   const [voice,setVoice] = useState<Row>({enabled:false});
   const [callState,setCallState] = useState('idle');
+  const [callStartedAt,setCallStartedAt] = useState<number|null>(null);
+  const [callElapsed,setCallElapsed] = useState(0);
+  const [muted,setMuted] = useState(false);
+  const callActive=['connecting','listening','speaking'].includes(callState);
   const [spoken,setSpoken] = useState('Tap Talk to Saath to begin.');
   const [transcript,setTranscript] = useState<string[]>([]);
   const [plan,setPlan] = useState<Row|null>(null);
@@ -66,13 +70,14 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
   },[api,authorized,view,session.account]);
 
   useEffect(()=>()=>{callGeneration.current++;vapi.current?.stop();},[]);
+  useEffect(()=>{if(callStartedAt===null)return;const tick=()=>setCallElapsed(Math.floor((Date.now()-callStartedAt)/1000));tick();const timer=setInterval(tick,1000);return()=>clearInterval(timer);},[callStartedAt]);
 
   function switchView(next:View) {
     if (next===view) return;
     callGeneration.current++;vapi.current?.stop();
     window.speechSynthesis?.cancel();
     window.scrollTo(0,0);
-    setCallState('idle');setError('');setNotice('');setView(next);
+    setCallState('idle');setCallStartedAt(null);setCallElapsed(0);setMuted(false);setError('');setNotice('');setView(next);
   }
 
   async function action(path:string,body:Row,message:string) {
@@ -87,7 +92,7 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
   }
 
   async function startVoice() {
-    setError('');setCallState('connecting');
+    setError('');setCallState('connecting');setCallStartedAt(null);setCallElapsed(0);setMuted(false);
     const generation=++callGeneration.current;
     try {
       const config=await api('/voice/config');
@@ -95,12 +100,13 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
       setVoice(config);
       if (!config.enabled) throw new Error(config.message||'Voice calling is not configured yet.');
       const client=new Vapi(config.public_key);vapi.current=client;
-      client.on('call-start',()=>setCallState('listening'));
-      client.on('call-end',()=>setCallState('idle'));
-      client.on('speech-start',()=>setCallState('speaking'));
-      client.on('speech-end',()=>setCallState('listening'));
-      client.on('error',(e:any)=>{setError(e?.error?.message||e?.message||'Allow microphone access in your browser and try again.');setCallState('idle');});
+      client.on('call-start',()=>{if(generation!==callGeneration.current)return;setCallState('listening');setCallStartedAt(Date.now());});
+      client.on('call-end',()=>{if(generation!==callGeneration.current)return;setCallState('ended');setCallStartedAt(null);setMuted(false);});
+      client.on('speech-start',()=>{if(generation===callGeneration.current)setCallState('speaking');});
+      client.on('speech-end',()=>{if(generation===callGeneration.current)setCallState('listening');});
+      client.on('error',(e:any)=>{if(generation!==callGeneration.current)return;setCallStartedAt(null);setMuted(false);setError(e?.error?.message||e?.message||'Allow microphone access in your browser and try again.');setCallState('idle');});
       client.on('message',(m:any)=>{
+        if(generation!==callGeneration.current)return;
         if (m.type==='transcript' && m.transcriptType==='final') {
           setTranscript(t=>[...t,`${m.role}: ${m.transcript}`]);
           if (m.role==='assistant') setSpoken(m.transcript);
@@ -109,8 +115,12 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
       const call=await client.start(config.assistant_id,{metadata:{saath_binding_nonce:config.binding_nonce}});
       if(generation!==callGeneration.current){client.stop();return;}
       if (call?.id) await api('/voice/bind',{call_id:call.id});
-    } catch(e) {if(generation!==callGeneration.current)return;vapi.current?.stop();setCallState('idle');setError((e as Error).message);}
+    } catch(e) {if(generation!==callGeneration.current)return;vapi.current?.stop();setCallState('idle');setCallStartedAt(null);setMuted(false);setError((e as Error).message);}
   }
+
+  function endVoice(){callGeneration.current++;vapi.current?.stop();window.speechSynthesis?.cancel();setCallState('ended');setCallStartedAt(null);setMuted(false);}
+
+  function toggleMute(){const next=!muted;vapi.current?.setMuted(next);setMuted(next);}
 
   function repeat() {
     if (!('speechSynthesis' in window)) return;
@@ -143,17 +153,32 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
         </div>
         <div className="parent-view" data-testid="parent-view" hidden={view!=='parent'}>
           <div className="single-page-title"><p className="eyebrow">AAPKA APNA SAATH</p><h1>Namaste, {profile.name?.split(' ')[0]||'ji'}.</h1><p>Dawai ho ya apnon se baat — main yahin hoon.</p>{profile.is_demo&&<span className="demo-label">Dummy demo profile</span>}</div>
-          <CareProgress data={data} plan={plan} compact/>
-          <div className="parent-companion-card">
-            <div className={'voice-orb '+(callState!=='idle'?'listening':'')}><Leaf size={52} strokeWidth={1.4}/></div>
-            <h2>{callState==='idle'?'Baat karein?':callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':'I’m listening…'}</h2>
-            <p className="hindi">बातों में भी, देखभाल में भी — साथ।</p>
-            <button className="talk-button" disabled={!voice.enabled||callState!=='idle'} onClick={startVoice}><Mic size={24}/>Talk to Saath</button>
-            <p className="voice-mode">{voice.enabled?'Live browser voice · microphone required':'Voice calling is not connected yet. Your family can set up phone check-ins in Children view.'}</p>
-            <div className="voice-controls"><button className="secondary" onClick={repeat}><Volume2 size={18}/>Repeat latest</button><button className="secondary" disabled={callState==='idle'} onClick={()=>{vapi.current?.stop();setCallState('idle');}}><Square size={16}/>End conversation</button></div>
-            <div className="latest-response" aria-live="polite"><span>LATEST RESPONSE</span><p lang={profile.language==='English'?'en':'hi'}>{spoken}</p></div>
-            {!!data.medicines.length&&<div className="parent-medicines"><h3>Your saved medicines</h3>{data.medicines.map((m:Row)=>{const times=doseTimes.find((entry:Row)=>entry.medicine_id===m.id)?.times;return <div key={m.id}><Pill size={20}/><span><strong>{m.name} {m.strength}</strong><small>{m.label}{times?.length?' · '+times.join(', '):''}</small></span></div>;})}</div>}
-            {!!transcript.length&&<details className="conversation-transcript"><summary>Conversation transcript</summary>{transcript.map((line,i)=><p key={i}>{line}</p>)}</details>}
+          <div className="parent-call-layout">
+            <section className={'phone-shell call-'+callState} aria-label="Saath call screen">
+              <div className="phone-earpiece" aria-hidden="true"/>
+              <div className="phone-screen">
+                <div className="phone-topline"><span><Leaf size={14}/> SAATH VOICE</span><span>{profile.language==='English'?'English':'Hindi / Hinglish'}</span></div>
+                <div className="phone-contact">
+                  <span className="phone-contact-avatar"><Leaf size={57} strokeWidth={1.3}/></span>
+                  <h2>Saath</h2><p>Aapka apna saathi</p>
+                  <div className="phone-call-status" role="status">{callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':callState==='listening'?(muted?'Microphone muted':'I’m listening…'):callState==='ended'?'Call ended':voice.enabled?'Ready for your call':'Ready when you are'}</div>
+                  {callStartedAt!==null?<time className="phone-call-timer" aria-label="Call duration">{Math.floor(callElapsed/60).toString().padStart(2,'0')}:{(callElapsed%60).toString().padStart(2,'0')}</time>:<span className="phone-call-subtitle">{callState==='ended'?'Jab chahein, phir baat karein.':'बातों में भी, देखभाल में भी — साथ।'}</span>}
+                </div>
+                <div className="phone-response" aria-live="polite"><span>{transcript.length?'LATEST RESPONSE':'AAPKE LIYE, HAMESHA'}</span><p lang={transcript.length&&profile.language!=='English'?'hi':'en'}>{transcript.length?spoken:'Dawai ho ya dil ki baat, main yahin hoon.'}</p></div>
+                <div className="phone-tools">
+                  <button type="button" className="phone-tool" disabled={!callStartedAt} aria-label={muted?'Unmute microphone':'Mute microphone'} aria-pressed={muted} onClick={toggleMute}><span>{muted?<MicOff size={23}/>:<Mic size={23}/>}</span>{muted?'Unmute':'Mute'}</button>
+                  <button type="button" className="phone-tool" disabled={!transcript.length} onClick={repeat}><span><Volume2 size={23}/></span>Repeat latest</button>
+                </div>
+                <div className="phone-call-action">{callActive?<button type="button" className="phone-end" onClick={endVoice}><span><PhoneOff size={29}/></span>End conversation</button>:<button type="button" className="phone-answer" disabled={!voice.enabled} onClick={startVoice}><span><Phone size={29}/></span>Talk to Saath</button>}</div>
+                <p className="phone-connection-note">{voice.enabled?'Voice call in this browser': 'Browser calling is not connected. Your family can arrange a phone check-in from Children view.'}</p>
+                <div className="phone-home-indicator" aria-hidden="true"/>
+              </div>
+            </section>
+            <div className="parent-day-details">
+              <CareProgress data={data} plan={plan} compact/>
+              {!!data.medicines.length&&<div className="parent-medicines"><h3>Your saved medicines</h3>{data.medicines.map((m:Row)=>{const times=doseTimes.find((entry:Row)=>entry.medicine_id===m.id)?.times;return <div key={m.id}><Pill size={20}/><span><strong>{m.name} {m.strength}</strong><small>{m.label}{times?.length?' · '+times.join(', '):''}</small></span></div>;})}</div>}
+              {!!transcript.length&&<details className="conversation-transcript"><summary>Conversation transcript</summary>{transcript.map((line,i)=><p key={i}>{line}</p>)}</details>}
+            </div>
           </div>
         </div></>}
     </main>
