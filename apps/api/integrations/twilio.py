@@ -35,7 +35,19 @@ def twilio_request(method,path,data=None):
     response=httpx.request(method,f'https://api.twilio.com/2010-04-01/Accounts/{sid}/{path}',
         auth=(sid,os.getenv('TWILIO_AUTH_TOKEN','')),data=data,timeout=10)
     if response.status_code>=400:
-        if response.status_code<500:raise cc.ProviderRejected('Twilio rejected the call. Check caller number, destination permissions and account balance.')
+        if response.status_code<500:
+            try:code=response.json().get('code')
+            except (ValueError,AttributeError):code=None
+            if type(code) is not int or not 10000<=code<=99999:code=None
+            reasons={
+                20003:'Twilio authentication failed. Check the account SID and auth token in server settings.',
+                21210:'Twilio does not allow this caller number. Use the caller assigned to your Voice trial or a verified caller number.',
+                21219:'Verify the parent’s phone number in Twilio’s Try out Voice page before calling it from a trial account.',
+                21215:'Twilio is blocking this destination country. Check Voice geographic permissions and trial country restrictions.',
+                21205:'Twilio could not use the call webhook URL. Check the public HTTPS app address.',
+            }
+            reason=reasons.get(code,'Twilio rejected the call. Check the Voice trial setup, caller, verified recipient and account limits.')
+            raise cc.ProviderRejected((f'Twilio error {code}: ' if code else f'Twilio HTTP {response.status_code}: ')+reason)
         raise RuntimeError('Twilio dispatch status is uncertain.')
     return response.json()
 

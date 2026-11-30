@@ -97,3 +97,17 @@ test('live call control reconnects when server setup is completed without losing
  await expect(call).toBeDisabled();
  await expect(page.getByLabel('Parent’s phone number',{exact:true})).toHaveValue('9876543211');
 });
+
+
+test('a rejected real call shows the provider reason next to the call button',async({page})=>{
+ await page.route('**/api/checkin-calls/plan',async route=>{
+  const response=await route.fetch(),plan=await response.json();
+  await route.fulfill({response,json:{...plan,is_demo:false,version:1,config:{...plan.config,phone_number:'+919876543210',parent_agreed:true},setup:{ready:true,scheduler_enabled:true,missing:[],provider:'twilio'}}});
+ });
+ await page.route('**/api/checkin-calls/start',async route=>route.fulfill({json:{id:'test-failed-call',mode:'live',status:'failed',message:'Twilio error 21219: Verify the parent’s phone number in Twilio’s Try out Voice page before calling it from a trial account.'}}));
+ await page.goto('/family');await page.getByRole('button',{name:'Sign in to demo',exact:true}).click();
+ await page.getByRole('button',{name:'Call parent now',exact:true}).click();
+ await page.getByRole('button',{name:'Confirm & place call',exact:true}).click();
+ await expect(page.locator('.next-call .call-start-error')).toContainText('Twilio error 21219');
+ await expect(page.locator('.next-call .call-start-error')).toContainText('Verify the parent');
+});

@@ -110,3 +110,14 @@ def test_openai_uses_structured_extraction_without_storing_audio_or_responses(mo
     assert tw.interpret('answer',{'kind':'bp'},'एक सौ बीस अस्सी')['systolic']==120
     assert captured['json']['store'] is False and captured['json']['text']['format']['strict'] is True
     assert captured['timeout']==4
+
+
+@pytest.mark.parametrize('code,expected',[(21219,'Verify the parent'),(21210,'caller number'),(21215,'destination country'),(21205,'webhook URL'),(20003,'authentication failed'),(29999,'Twilio rejected')])
+def test_rejected_call_reports_safe_provider_error_code(monkeypatch,code,expected):
+    def request(method,url,**kwargs):
+        return httpx.Response(400,request=httpx.Request(method,url),json={'code':code,'message':'Sensitive provider detail +919999999999 secret-value'})
+    monkeypatch.setattr(tw.httpx,'request',request)
+    with pytest.raises(cc.ProviderRejected) as error:tw.twilio_request('POST','Calls.json',{})
+    message=str(error.value)
+    assert str(code) in message and expected in message
+    assert '+919999999999' not in message and 'secret-value' not in message
