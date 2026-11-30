@@ -48,3 +48,7 @@ The current browser suite checks account login/logout, call-plan configuration a
 Children view has daily confirmed taken-dose and measured-reading totals, walk status, saved-check configuration, and a selectable activity calendar for the last 30 days. Parent view has three larger daily progress cards. Calendar dates use the saved plan timezone. Corrections replace prior reports for the same dose/reading; unconfirmed answers, not-measured readings and questionnaire previews do not add activity. Missing reports remain unconfirmed; current configuration is not used to infer historical adherence.
 
 The four-test Chrome suite checks latest-answer corrections, unconfirmed-dose exclusion, saved-plan KPI updates, selectable historical readings, shared Parent/Children totals, preview isolation and mobile overflow.
+
+## Direct Twilio + OpenAI IVR
+
+37 backend tests pass with isolated SQLite and a separate Docker PostgreSQL database. All four Chrome browser scenarios also pass. New mocked-provider tests cover personalised Hindi consent, read-back and correction, saving only after confirmation, duplicate webhook delivery, invalid signatures/call binding, stale turns, extraction timeout, out-of-order status callbacks and strict OpenAI extraction requests with `store=false`. Provider lookup and OpenAI responses are mocked: no carrier delivery or real speech recognition has been claimed. Live calls still require a rotated Twilio token and OpenAI key.

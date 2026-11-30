@@ -29,6 +29,8 @@ async def lifespan(app):
 app = FastAPI(title='Saath API', version='0.2.0', lifespan=lifespan)
 app.include_router(account_router)
 app.include_router(checkin_router)
+from apps.api.integrations.twilio import router as twilio_router
+app.include_router(twilio_router)
 
 @app.middleware('http')
 async def protect_browser_mutations(request: Request, call_next):

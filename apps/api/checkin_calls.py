@@ -56,8 +56,11 @@ def fail(message, code=422):
     raise HTTPException(code,message)
 
 def setup_status():
-    missing = [key for key in REQUIRED if not os.getenv(key,'').strip()]
-    return {'ready':not missing,'missing':missing,'scheduler_enabled':os.getenv('IVR_SCHEDULER_ENABLED','true').lower()=='true'}
+    provider=os.getenv('CALL_PROVIDER','vapi').lower()
+    required=REQUIRED if provider=='vapi' else ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_PHONE_NUMBER','OPENAI_API_KEY','APP_ORIGIN'] if provider=='twilio' else ['CALL_PROVIDER']
+    missing = [key for key in required if not os.getenv(key,'').strip()]
+    if provider=='twilio' and not os.getenv('APP_ORIGIN','').startswith('https://') and 'APP_ORIGIN' not in missing:missing.append('APP_ORIGIN (HTTPS required)')
+    return {'ready':not missing,'missing':missing,'provider':provider,'scheduler_enabled':os.getenv('IVR_SCHEDULER_ENABLED','true').lower()=='true'}
 
 def default_plan():
     return {'enabled':False,'phone_number':'','timezone':'Asia/Kolkata','language':'Hindi / Hinglish',
@@ -164,7 +167,7 @@ def make_call(db,plan,state,when,slot,mode):
                     planned_at=when,created_at=int(time.time()),updated_at=int(time.time()),
                     state={'phone_number':plan.config['phone_number'],'parent_name':state['profile']['name'],
                            'timezone':plan.config['timezone'],'language':plan.config['language'],'plan_version':plan.version,
-                           'questions':q,'answers':{},'participation':'accepted' if mode=='preview' else 'pending'})
+                           'questions':q,'provider':os.getenv('CALL_PROVIDER','vapi').lower(),'answers':{},'participation':'accepted' if mode=='preview' else 'pending'})
     db.add(run);db.flush()
     return run
 
@@ -253,6 +256,10 @@ def dispatch_call(rid):
         if not plan or plan.version!=run.state['plan_version'] or not plan.config['parent_agreed'] or (run.slot_key.startswith('scheduled:') and not plan.config['enabled']):
             run.status='skipped';run.state={**run.state,'message':'Call plan changed or was paused before dispatch.'};db.commit();return
         state=copy.deepcopy(run.state);nonce=run.nonce
+    if state.get('provider','vapi')=='twilio':
+        from apps.api.integrations.twilio import dispatch
+        dispatch(rid)
+        return
     english=state['language']=='English'
     greeting=(f"Hello, this is Saath, your automated family check-in assistant. Am I speaking with {state['parent_name']}?" if english else f"Namaste, main Saath hoon, aapke parivaar ka automated check-in assistant. Kya main {state['parent_name']} ji se baat kar raha hoon?")
     payload={'assistantId':os.getenv('VAPI_CHECKIN_ASSISTANT_ID'),'phoneNumberId':os.getenv('VAPI_PHONE_NUMBER_ID'),
@@ -309,57 +316,62 @@ def tool_action(rid,name,args):
         locked(db)
         run=db.scalar(select(CheckinCall).where(CheckinCall.id==rid).with_for_update())
         if not run:fail('Call not found.',404)
-        state=copy.deepcopy(run.state)
-        if name=='get_checkin_context':
-            result={'parent_name':state['parent_name'],'timezone':state['timezone'],'language':state['language'],
-                    'local_date':datetime.now(ZoneInfo(state['timezone'])).date().isoformat(),
-                    'scheduled_local_date':datetime.fromtimestamp(run.planned_at,timezone.utc).astimezone(ZoneInfo(state['timezone'])).date().isoformat(),
-                    'participation':state['participation'],'mode':run.mode}
-            if state['participation']=='accepted':result.update(questions=state['questions'],answers=state['answers'])
-            return result
-        if run.status in TERMINAL:
-            prior=state['answers'].get(args.get('question_id'))
-            if name=='confirm_checkin_answer' and prior and prior['confirmed'] and args.get('version')==prior['version']:
-                return prior
-            fail('This call has ended; no further answers can be recorded.',409)
-        if name=='begin_checkin':
-            if args.get('identity_confirmed') is not True or args.get('parent_agreed') is not True:
-                state['participation']='declined';run.status='declined';result={'participation':'declined','instruction':'Thank the person and end the call. Do not ask health questions.'}
-            else:
-                state['participation']='accepted';result={'participation':'accepted','questions':state['questions'],'answers':state['answers']}
-        elif name in ('prepare_checkin_answer','confirm_checkin_answer'):
-            if state['participation']!='accepted':fail('Confirm the parent’s identity and agreement before asking or saving health questions.',403)
-            question=next((q for q in state['questions'] if q['id']==args.get('question_id')),None)
-            if not question:fail('This question is not part of the saved call questionnaire.')
-            prior=state['answers'].get(question['id'])
-            if name=='prepare_checkin_answer':
-                answer=validate_answer(question,args.get('answer'))
-                # Repeated provider tool delivery does not create another draft/version.
-                if prior and prior['answer']==answer: return prior
-                result={'question_id':question['id'],'answer':answer,'version':(prior['version']+1 if prior else 1),'confirmed':False}
-                state['answers'][question['id']]=result
-            else:
-                if not prior or type(args.get('version')) is not int or args['version']!=prior['version']:fail('The answer changed. Read back and confirm the current version.',409)
-                if prior['confirmed']:return prior
-                result={**prior,'confirmed':True,'confirmed_at':datetime.now(timezone.utc).isoformat()}
-                state['answers'][question['id']]=result
-                if run.mode=='live':
-                    care=db.scalar(select(CareSession).where(CareSession.id==run.session_id).with_for_update())
-                    carestate=copy.deepcopy(care.state)
-                    observation={'id':uid('observation'),'kind':question['kind'],'question':question,'answer':result['answer'],
-                                 'call_id':run.id,'reported_for_date':question.get('report_date',question.get('dose_date')),'confirmed_at':result['confirmed_at'],'source':'Parent confirmed during automated phone check-in'}
-                    carestate.setdefault('observations',[]).insert(0,observation)
-                    if question['kind']=='medicine':
-                        report=next((r for r in carestate['checkins'] if r['medicine_id']==question['medicine_id'] and r['date']==question['dose_date'] and r.get('dose_time')==question['dose_time']),None)
-                        if report is None:
-                            report={'id':uid('checkin'),'created_at':result['confirmed_at'],'version':0};carestate['checkins'].insert(0,report)
-                        report.update(medicine_id=question['medicine_id'],medicine_name=question['label'],date=question['dose_date'],period=question['period'],dose_time=question['dose_time'],
-                                      status=result['answer']['status'],reason=result['answer'].get('note',''),confirmed=True,version=report['version']+1,source=observation['source'],call_id=run.id)
-                    event(carestate,Actor(run.session_id,'parent'),'Phone check-in answer confirmed',question['label'])
-                    care.state=carestate
-                if run.mode=='preview' and len(state['answers'])==len(state['questions']) and all(a['confirmed'] for a in state['answers'].values()):run.status='completed'
-        else:fail('Unknown check-in action.',403)
-        run.state=state;run.updated_at=int(time.time());db.commit();return result
+        result=apply_checkin_action(db,run,name,args)
+        db.commit()
+        return result
+
+def apply_checkin_action(db,run,name,args):
+    state=copy.deepcopy(run.state)
+    if name=='get_checkin_context':
+        result={'parent_name':state['parent_name'],'timezone':state['timezone'],'language':state['language'],
+                'local_date':datetime.now(ZoneInfo(state['timezone'])).date().isoformat(),
+                'scheduled_local_date':datetime.fromtimestamp(run.planned_at,timezone.utc).astimezone(ZoneInfo(state['timezone'])).date().isoformat(),
+                'participation':state['participation'],'mode':run.mode}
+        if state['participation']=='accepted':result.update(questions=state['questions'],answers=state['answers'])
+        return result
+    if run.status in TERMINAL:
+        prior=state['answers'].get(args.get('question_id'))
+        if name=='confirm_checkin_answer' and prior and prior['confirmed'] and args.get('version')==prior['version']:
+            return prior
+        fail('This call has ended; no further answers can be recorded.',409)
+    if name=='begin_checkin':
+        if args.get('identity_confirmed') is not True or args.get('parent_agreed') is not True:
+            state['participation']='declined';run.status='declined';result={'participation':'declined','instruction':'Thank the person and end the call. Do not ask health questions.'}
+        else:
+            state['participation']='accepted';result={'participation':'accepted','questions':state['questions'],'answers':state['answers']}
+    elif name in ('prepare_checkin_answer','confirm_checkin_answer'):
+        if state['participation']!='accepted':fail('Confirm the parent’s identity and agreement before asking or saving health questions.',403)
+        question=next((q for q in state['questions'] if q['id']==args.get('question_id')),None)
+        if not question:fail('This question is not part of the saved call questionnaire.')
+        prior=state['answers'].get(question['id'])
+        if name=='prepare_checkin_answer':
+            answer=validate_answer(question,args.get('answer'))
+            # Repeated provider tool delivery does not create another draft/version.
+            if prior and prior['answer']==answer: return prior
+            result={'question_id':question['id'],'answer':answer,'version':(prior['version']+1 if prior else 1),'confirmed':False}
+            state['answers'][question['id']]=result
+        else:
+            if not prior or type(args.get('version')) is not int or args['version']!=prior['version']:fail('The answer changed. Read back and confirm the current version.',409)
+            if prior['confirmed']:return prior
+            result={**prior,'confirmed':True,'confirmed_at':datetime.now(timezone.utc).isoformat()}
+            state['answers'][question['id']]=result
+            if run.mode=='live':
+                care=db.scalar(select(CareSession).where(CareSession.id==run.session_id).with_for_update())
+                carestate=copy.deepcopy(care.state)
+                observation={'id':uid('observation'),'kind':question['kind'],'question':question,'answer':result['answer'],
+                             'call_id':run.id,'reported_for_date':question.get('report_date',question.get('dose_date')),'confirmed_at':result['confirmed_at'],'source':'Parent confirmed during automated phone check-in'}
+                carestate.setdefault('observations',[]).insert(0,observation)
+                if question['kind']=='medicine':
+                    report=next((r for r in carestate['checkins'] if r['medicine_id']==question['medicine_id'] and r['date']==question['dose_date'] and r.get('dose_time')==question['dose_time']),None)
+                    if report is None:
+                        report={'id':uid('checkin'),'created_at':result['confirmed_at'],'version':0};carestate['checkins'].insert(0,report)
+                    report.update(medicine_id=question['medicine_id'],medicine_name=question['label'],date=question['dose_date'],period=question['period'],dose_time=question['dose_time'],
+                                  status=result['answer']['status'],reason=result['answer'].get('note',''),confirmed=True,version=report['version']+1,source=observation['source'],call_id=run.id)
+                event(carestate,Actor(run.session_id,'parent'),'Phone check-in answer confirmed',question['label'])
+                care.state=carestate
+            if run.mode=='preview' and len(state['answers'])==len(state['questions']) and all(a['confirmed'] for a in state['answers'].values()):run.status='completed'
+    else:fail('Unknown check-in action.',403)
+    run.state=state;run.updated_at=int(time.time());return result
 
 @router.post('/{rid}/preview-answer')
 def preview_answer(rid:str,data:dict,account=Depends(require_account)):
@@ -472,9 +484,13 @@ def scheduler_tick(now=None):
 def reconcile_calls():
     with SessionLocal() as db:
         runs=db.scalars(select(CheckinCall).where(CheckinCall.mode=='live',CheckinCall.status.not_in(TERMINAL),CheckinCall.updated_at<int(time.time())-60).limit(20)).all()
-        values=[(r.id,r.provider_call_id,r.created_at) for r in runs]
-    for rid,cid,created in values:
+        values=[(r.id,r.provider_call_id,r.created_at,r.state.get('provider','vapi')) for r in runs]
+    for rid,cid,created,provider in values:
         try:
+            if provider=='twilio':
+                from apps.api.integrations.twilio import reconcile
+                reconcile(rid,cid,created)
+                continue
             if cid:apply_provider_event(rid,{'call':provider_request('GET','/call/'+cid)})
             elif created<int(time.time())-120:
                 with SessionLocal.begin() as db:

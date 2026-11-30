@@ -15,6 +15,30 @@ BP, sugar and walk questions are asked at each configured call. Medicine questio
 
 New users add existing prescribed medicines under **Care details & saved medicines** first. The shared `testuer` account can preview questionnaires but cannot enable or place live calls.
 
+## Direct Twilio + OpenAI calls
+
+Set the following server environment variables (or use the placeholders in `.env.example`):
+
+```dotenv
+CALL_PROVIDER=twilio
+TWILIO_ACCOUNT_SID=your-account-sid
+TWILIO_AUTH_TOKEN=your-rotated-auth-token
+TWILIO_PHONE_NUMBER=your-Twilio-voice-number-in-E164
+OPENAI_API_KEY=your-OpenAI-api-key
+OPENAI_MODEL=gpt-4.1-mini
+APP_ORIGIN=https://your-public-app-domain
+```
+
+Use a real account and save the parent name in **Care details & saved medicines**. Set Hindi / Hinglish as the spoken language, choose the questions and medicine times, and confirm the parent agreed. **Call parent now** asks for a final confirmation and dials the saved number. Automatic schedules remain optional and paused until explicitly enabled. The shared dummy account cannot dial.
+
+The call starts with “Namaste [saved parent name] ji.” It confirms identity and agreement before asking health questions. Twilio speaks and transcribes Hindi; OpenAI extracts a structured answer. Every answer is read back before saving: say yes / press 1 to confirm, no / press 2 to correct, or press 3 to skip. Questions time out after three unclear attempts and stay unconfirmed. Confirmed reports use the same app records and KPIs as Vapi. This is a turn-based IVR, with pauses between questions, rather than a realtime voice stream.
+
+Saath supplies `/api/twilio/voice/...` and `/api/twilio/status/...` URLs automatically when it creates the call; do not use the static Twilio auto-response template URL from a sample curl command. A manually placed call to that template does not attach to a Saath questionnaire. Twilio must be able to reach the app over public HTTPS. Ensure the Twilio number is voice-capable, the destination is permitted by account geographic settings, and any trial restrictions are satisfied.
+
+Callbacks validate the Twilio signature, account, caller and destination, per-call nonce, call SID, and turn sequence. Retries do not duplicate confirmed reports. There is no automatic redial after an uncertain dispatch. Audio is not recorded; speech text is sent to OpenAI for extraction with `store=false`. Recognition, pronunciation and real carrier delivery still require a live test with configured credentials. Rotate any auth token shared in chat; do not commit secrets.
+
+References: [Twilio Gather](https://www.twilio.com/docs/voice/twiml/gather), [Twilio webhook validation](https://www.twilio.com/docs/usage/security), [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+
 ## Connect your Twilio number to Vapi
 
 1. In Vapi, open **Phone Numbers → Create Phone Number → Import Twilio**.

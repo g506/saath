@@ -39,7 +39,7 @@ export function CallCheckins({medicines,careDetails,onPlanChange}:{medicines:Row
  const ready=plan.setup.ready&&plan.setup.scheduler_enabled&&!plan.is_demo;
  return <section className="checkin-workspace"><div className="calls-heading"><div><p className="eyebrow">A FAMILIAR CHECK-IN, ON TIME</p><h2>Parent phone check-ins</h2><p>Saath calls your parent, asks your saved questions, and records each confirmed answer.</p></div><span className={'status '+(plan.config.enabled?'confirmed':'draft')}>{plan.config.enabled?'Automatic calls enabled':'Automatic calls paused'}</span></div>
  {error&&<p className="alert" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}
- {!ready&&<div className="callout">{plan.is_demo?'This is the shared dummy profile. You can preview questions here; live calls require your own account.':'Phone calling is not connected yet. Save your plan paused and preview the questions. Connect Vapi and your imported Twilio number to enable live calls.'}</div>}
+ {!ready&&<div className="callout">{plan.is_demo?'This is the shared dummy profile. You can preview questions here; live calls require your own account.':'Phone calling is not connected yet. Save your plan paused and preview the questions. Connect your calling account to enable live calls.'}</div>}
  {careDetails}
  <div className="calls-grid"><form className="call-plan-card" onSubmit={save}><div className="section-title"><h3><Phone size={18}/> Parent & schedule</h3></div>
  <PhoneNumber value={config.phone_number} onChange={value=>change('phone_number',value)}/>

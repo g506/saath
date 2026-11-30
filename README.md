@@ -1,6 +1,6 @@
 # Saath · साथ
 
-A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi voice and a Twilio number for outbound calls.
+A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi browser voice and either Twilio + OpenAI or Vapi for outbound calls.
 
 **Parent view**
 
@@ -36,7 +36,7 @@ New accounts start with their own care profile and no sample medicines. In Child
 
 ## Voice and scheduled calls
 
-**Preview questionnaire** works without phone credentials and does not dial or create health records. Live phone check-ins require a saved Vapi check-in assistant and your Twilio number imported into Vapi. Plans start paused; the shared dummy account cannot make live phone calls.
+**Preview questionnaire** works without phone credentials and does not dial or create health records. Live phone check-ins support direct Twilio + OpenAI (`CALL_PROVIDER=twilio`), or a saved Vapi check-in assistant with an imported Twilio number (`CALL_PROVIDER=vapi`). Plans start paused; the shared dummy account cannot make live phone calls.
 
 See [phone check-in setup](docs/phone-checkins.md) for Twilio connection, credentials and scheduling behavior, and [browser voice setup](docs/voice.md) for the parent companion. Browser microphone access requires HTTPS or localhost.
 
