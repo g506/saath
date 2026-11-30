@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>Saath leaf mark</title>
+  <path d="M28 0H68C83.46 0 96 12.54 96 28V68C96 83.46 83.46 96 68 96H11C4.92 96 0 91.08 0 85V28C0 12.54 12.54 0 28 0Z" fill="#275B47"/>
+  <g stroke="#F8FAF3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 68C18 55 27 35 45 31C55 29 64 24 68 18C78 43 70 66 53 71C45 74 37 73 32 68Z"/>
+    <path d="M21 78C24 62 36 52 53 43"/>
+  </g>
+</svg>

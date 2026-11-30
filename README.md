@@ -1,3 +1,5 @@
+<img src="apps/web/public/brand/saath-logo.svg" alt="Saath" width="240"/>
+
 # Saath · साथ
 
 A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi browser voice and either Twilio + OpenAI or Vapi for outbound calls.

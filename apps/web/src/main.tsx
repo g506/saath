@@ -6,6 +6,7 @@ import './style.css';
 import { AccountGate } from './account';
 import { CallCheckins } from './checkin-calls';
 import { CareProgress } from './progress';
+import { Brand } from './brand';
 
 type Row = Record<string, any>;
 type View = 'parent' | 'children';
@@ -133,7 +134,7 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
   const profile=data?.profile;
   return <div className={'single-app mode-'+view}>
     <header className="single-header">
-      <div className="brand"><span className="brand-mark"><Leaf size={25}/></span>saath<span className="brand-hindi">साथ</span></div>
+      <Brand/>
       <div className="single-header-actions">
         <button className="signout-control" onClick={()=>{callGeneration.current++;vapi.current?.stop();window.speechSynthesis?.cancel();onSignOut();}} aria-label="Sign out"><LogOut size={17}/><span>Sign out</span></button>
         <div className="view-toggle" role="group" aria-label="App view">
@@ -159,7 +160,7 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
               <div className="phone-screen">
                 <div className="phone-topline"><span><Leaf size={14}/> SAATH VOICE</span><span>{profile.language==='English'?'English':'Hindi / Hinglish'}</span></div>
                 <div className="phone-contact">
-                  <span className="phone-contact-avatar"><Leaf size={57} strokeWidth={1.3}/></span>
+                  <span className="phone-contact-avatar"><img src="/brand/saath-mark.svg" alt="" width="70" height="70"/></span>
                   <h2>Saath</h2><p>Aapka apna saathi</p>
                   <div className="phone-call-status" role="status">{callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':callState==='listening'?(muted?'Microphone muted':'I’m listening…'):callState==='ended'?'Call ended':voice.enabled?'Ready for your call':'Ready when you are'}</div>
                   {callStartedAt!==null?<time className="phone-call-timer" aria-label="Call duration">{Math.floor(callElapsed/60).toString().padStart(2,'0')}:{(callElapsed%60).toString().padStart(2,'0')}</time>:<span className="phone-call-subtitle">{callState==='ended'?'Jab chahein, phir baat karein.':'बातों में भी, देखभाल में भी — साथ।'}</span>}
