@@ -32,6 +32,8 @@ test('child saves call questions and previews confirmed readings without dialing
  await expect(page.getByRole('button',{name:'Call parent now',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Preview questionnaire',exact:true}).click();
  const preview=page.locator('.questionnaire-preview');
+ await expect(preview).toBeFocused();
+ await expect(preview.getByRole('heading',{name:'Questionnaire preview',exact:true})).toBeInViewport();
  await expect(preview.getByText('No phone call is made.',{exact:false})).toBeVisible();
  const bp=preview.locator('.preview-question').filter({has:page.getByRole('heading',{name:'Blood pressure',exact:true})});
  await bp.getByLabel('Systolic',{exact:true}).fill('120');
@@ -58,7 +60,10 @@ test('child saves call questions and previews confirmed readings without dialing
  await walk.getByRole('button',{name:'Confirm this answer',exact:true}).click();
  await expect(walk.getByText('Preview answer confirmed: yes · 20 minutes',{exact:false})).toBeVisible();
  await page.screenshot({path:testInfo.outputPath('checkin-calls-desktop.png'),fullPage:true});
+ await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:'Preview questionnaire',exact:true}).click();
+ await expect(preview).toBeFocused();
+ await expect(preview.getByRole('heading',{name:'Questionnaire preview',exact:true})).toBeInViewport();
  await expect(preview.getByLabel('Systolic',{exact:true})).toBeVisible();
  await expect(preview.getByLabel('Systolic',{exact:true})).toHaveValue('');
  await page.getByRole('button',{name:'Close preview',exact:true}).click();

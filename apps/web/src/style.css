@@ -80,3 +80,6 @@
 .phone-number-fields{display:grid;grid-template-columns:minmax(150px,.85fr) minmax(0,1.5fr);gap:12px}
 .phone-number-fields>label{min-width:0}
 @media(max-width:480px){.phone-number-fields{grid-template-columns:1fr}}
+
+.questionnaire-preview{scroll-margin-top:110px}
+.questionnaire-preview:focus{outline:2px solid #799b69;outline-offset:4px}
