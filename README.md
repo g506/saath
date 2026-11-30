@@ -2,7 +2,13 @@
 
 A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi voice and a Twilio number for outbound calls.
 
-![Saath Children view with parent call configuration and recorded answers](docs/images/family-dashboard.png)
+**Parent view**
+
+![Saath Parent view with daily progress and voice companion](docs/images/parent-view.png)
+
+**Children view**
+
+![Saath Children view with care KPIs and monthly activity chart](docs/images/children-view.png)
 
 [Open Saath](https://saath-app-production.up.railway.app/)
 
