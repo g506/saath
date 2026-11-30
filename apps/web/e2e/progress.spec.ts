@@ -24,6 +24,9 @@ test('care KPIs count confirmed latest reports and show a selectable activity ca
  await expect(children.getByRole('button',{name:'1 Nov 2026: 0 confirmed activities',exact:true})).toBeVisible();
  await expect(children.getByRole('button',{name:/31 Oct 2026:/})).toHaveCount(0);
  await expect(children.getByText('Saved plan · automatic calls paused',{exact:true})).toBeVisible();
+ await expect(children.locator('.calendar-day[aria-pressed=true]')).toHaveCount(0);
+ await expect(children.locator('.day-summary')).toHaveText('Select a day to see confirmed reports.');
+ await children.getByRole('button',{name:'30 Nov 2026: 3 confirmed activities',exact:true}).click();
  await expect(children.locator('.day-summary')).toContainText('BP: not measured');
  await children.getByRole('button',{name:'29 Nov 2026: 1 confirmed activities',exact:true}).click();
  await expect(children.locator('.day-summary')).toContainText('118 / 78 mmHg');
