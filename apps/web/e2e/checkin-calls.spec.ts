@@ -22,6 +22,7 @@ test('child saves call questions and previews confirmed readings without dialing
  await page.getByLabel('My parent agreed to automated check-in calls at this number.',{exact:true}).check();
  await page.getByRole('button',{name:'Save call plan',exact:true}).click();
  await expect(page.locator('.checkin-workspace').getByRole('status')).toContainText('Call plan saved.');
+ await expect(page.getByRole('region',{name:'Family care progress'}).locator('.progress-card').nth(3).locator('strong')).toHaveText('4 / 4');
  await expect(page.getByRole('button',{name:'Call parent now',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'Preview questionnaire',exact:true}).click();
  const preview=page.locator('.questionnaire-preview');
@@ -58,6 +59,10 @@ test('child saves call questions and previews confirmed readings without dialing
  await page.reload();
  await expect(page.locator('.call-record').getByText('125 / 80 mmHg',{exact:true})).toBeVisible();
  await expect(page.locator('.call-record').getByText('Completed',{exact:true})).toBeVisible();
+ const progress=page.getByRole('region',{name:'Family care progress'});
+ await expect(progress.locator('.progress-card').nth(0).locator('strong')).toHaveText('0');
+ await expect(progress.locator('.progress-card').nth(1).locator('strong')).toHaveText('0');
+ await expect(progress.getByText('0 confirmed activities over the last 52 weeks',{exact:true})).toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:testInfo.outputPath('checkin-calls-mobile.png'),fullPage:true});
 });

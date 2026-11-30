@@ -42,3 +42,9 @@ The current browser suite checks account login/logout, call-plan configuration a
 - All three Chrome tests passed against that fresh instance: demo login/logout, account and questionnaire preview, and desktop/mobile Parent/Children switching. No phone calls were made.
 - Tracked `.env.example` contains blank provider credentials and a local database default. Live voice requires provider setup; key-free account/configuration/preview flows work without it.
 - No YouTube submission URL is recorded in the repository. Video visibility, duration (at most three minutes), and final submission remain unverified.
+
+## Care progress KPIs
+
+Children view has daily confirmed taken-dose and measured-reading totals, walk status, saved-check configuration, and a selectable 52-week activity calendar. Parent view has three larger daily progress cards. Calendar dates use the saved plan timezone. Corrections replace prior reports for the same dose/reading; unconfirmed answers, not-measured readings and questionnaire previews do not add activity. Missing reports remain unconfirmed; current configuration is not used to infer historical adherence.
+
+The four-test Chrome suite checks latest-answer corrections, unconfirmed-dose exclusion, saved-plan KPI updates, selectable historical readings, shared Parent/Children totals, preview isolation and mobile overflow.

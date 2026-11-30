@@ -5,6 +5,7 @@ import Vapi from '@vapi-ai/web';
 import './style.css';
 import { AccountGate } from './account';
 import { CallCheckins } from './checkin-calls';
+import { CareProgress } from './progress';
 
 type Row = Record<string, any>;
 type View = 'parent' | 'children';
@@ -27,7 +28,8 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
   const [callState,setCallState] = useState('idle');
   const [spoken,setSpoken] = useState('Tap Talk to Saath to begin.');
   const [transcript,setTranscript] = useState<string[]>([]);
-  const [doseTimes,setDoseTimes] = useState<Row[]>([]);
+  const [plan,setPlan] = useState<Row|null>(null);
+  const doseTimes:Row[]=plan?.config?.medicine_times||[];
   const vapi = useRef<Vapi|null>(null);
   const callGeneration = useRef(0);
   const role = view === 'parent' ? 'parent' : 'family';
@@ -55,9 +57,9 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
     let active=true;
     const load=()=>api('/context').then(result=>{if(active)setData(result);}).catch(e=>{if(active)setError(e.message);});
     load();
+    if (session.account) api('/checkin-calls/plan').then(p=>{if(active)setPlan(p);}).catch(()=>{if(active)setPlan(null);});
     if (view==='parent') {
       api('/voice/config').then(result=>{if(active)setVoice(result);}).catch(e=>{if(active)setError(e.message);});
-      if (session.account) api('/checkin-calls/plan').then(p=>{if(active)setDoseTimes(p.config.medicine_times);}).catch(()=>{});
     }
     const timer=setInterval(load,5000);
     return ()=>{active=false;clearInterval(timer);};
@@ -136,10 +138,12 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
       {!authorized?<div className="empty"><h1>Please sign in to your account</h1><p>This invitation does not include either app view.</p><button onClick={onSignOut}>Return to sign in</button></div>:!data?<div className="loading"><Leaf size={36}/><h2>Opening your family space</h2>{error?<button onClick={onSignOut}>Return to sign in</button>:<LoaderCircle className="spin"/>}</div>:<>
         <div className="children-view" data-testid="children-view" hidden={view!=='children'}>
           <div className="single-page-title"><p className="eyebrow">A LITTLE CLOSER, EVERY DAY</p><h1>Good to have you here.</h1><p>Set up {profile.name}’s check-ins and see their answers, all in one place.</p>{profile.is_demo&&<span className="demo-label">Dummy demo profile</span>}</div>
-          {session.account?<CallCheckins medicines={data.medicines} careDetails={<CareDetails profile={{...profile,_hasMedicines:!!data.medicines.length}} busy={busy} action={action}/>}/>:<div className="call-plan-card"><h2>{profile.name}’s latest check-ins</h2><p>Sign in to your own account to configure calls and medicine timings.</p><button onClick={onSignOut}>Sign in</button><ReportedAnswers observations={data.observations||[]}/></div>}
+          <CareProgress data={data} plan={plan}/>
+          {session.account?<CallCheckins onPlanChange={setPlan} medicines={data.medicines} careDetails={<CareDetails profile={{...profile,_hasMedicines:!!data.medicines.length}} busy={busy} action={action}/>}/>:<div className="call-plan-card"><h2>{profile.name}’s latest check-ins</h2><p>Sign in to your own account to configure calls and medicine timings.</p><button onClick={onSignOut}>Sign in</button><ReportedAnswers observations={data.observations||[]}/></div>}
         </div>
         <div className="parent-view" data-testid="parent-view" hidden={view!=='parent'}>
           <div className="single-page-title"><p className="eyebrow">AAPKA APNA SAATH</p><h1>Namaste, {profile.name?.split(' ')[0]||'ji'}.</h1><p>Dawai ho ya apnon se baat — main yahin hoon.</p>{profile.is_demo&&<span className="demo-label">Dummy demo profile</span>}</div>
+          <CareProgress data={data} plan={plan} compact/>
           <div className="parent-companion-card">
             <div className={'voice-orb '+(callState!=='idle'?'listening':'')}><Leaf size={52} strokeWidth={1.4}/></div>
             <h2>{callState==='idle'?'Baat karein?':callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':'I’m listening…'}</h2>

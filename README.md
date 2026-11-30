@@ -8,8 +8,8 @@ A Hindi/Hinglish family check-in app with one page and a **Parent / Children** t
 
 ## One page, two views
 
-- **Children:** configure the parent’s phone number, call times, BP/sugar questions, medicine timings and walk question; review recorded answers on the same page. Care details and saved medicines expand inline.
-- **Parent:** a large Talk to Saath button, repeat/end controls, the latest spoken response and saved medicines.
+- **Children:** see daily medicine, reading and walk KPIs, saved-check configuration, and a GitHub-style activity calendar; configure the parent’s phone number, call times, BP/sugar questions, medicine timings and walk question; review recorded answers on the same page. Care details and saved medicines expand inline.
+- **Parent:** simple daily progress cards for medicines, readings and walking; a large Talk to Saath button, repeat/end controls, the latest spoken response and saved medicines.
 
 Switch views without leaving the page. Unsaved call-plan edits stay in place when switching. There is no sidebar, pharmacy console or Today/Requests/Calls/Activity navigation.
 
