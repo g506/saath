@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e4636">
+<title>Saath — Pitch deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Sizes are in cqw against a 1600px reference slide, so 1cqw = 16px. */
+:root{
+  --ink:#1f3a30; --ink-2:#3d5046; --muted:#7c8a7a; --faint:#a3ad97;
+  --line:#e5e9df; --line-2:#eef1e8;
+  --green:#275b47; --deep:#1e4636; --leaf:#729365; --sage:#a9bf95; --sage-2:#d2ddbc;
+  --soft:#eaf0e2; --soft-2:#f3f6ee; --paper:#fff; --cream:#fbfcf8;
+  --amber:#a8873f; --amber-bg:#faf4e4; --peach:#b07f5a; --peach-bg:#fbefe6;
+  --f-display:"Manrope",system-ui,sans-serif;
+  --f-text:"DM Sans",system-ui,sans-serif;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d9e0d3;font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+/* ── toolbar ─────────────────────────────────────────────── */
+.bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;gap:12px;align-items:center;
+  padding:11px 22px;background:var(--deep);color:#fff;font-size:13px}
+.bar .t{font-family:var(--f-display);font-weight:700;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.bar .t svg{width:16px;height:16px}
+.bar .t,.bar button{white-space:nowrap}
+.bar .m{color:#9fb59a;font-weight:400}
+@media (max-width:900px){.bar .m{display:none}}
+.bar .sp{flex:1}
+.bar button{font-family:var(--f-text);font-size:12px;color:#fff;background:transparent;
+  border:1px solid #3f6655;border-radius:999px;padding:5px 14px;cursor:pointer;
+  transition:transform 160ms var(--ease-out),background-color 160ms ease}
+.bar button:hover{background:#2a5644}
+.bar button:active{transform:scale(.97)}
+.bar button[aria-pressed="true"]{background:#fff;color:var(--deep);border-color:#fff}
+
+/* ── frame ───────────────────────────────────────────────── */
+.deck{padding:64px 0 120px}
+.wrap{max-width:1600px;margin:0 auto;padding:0 30px}
+.slot{margin-bottom:30px}
+.slide{position:relative;width:100%;aspect-ratio:16/9;container-type:size;overflow:hidden;
+  background:var(--paper);color:var(--ink);box-shadow:0 1px 24px rgba(30,70,54,.18);
+  --m:3cqw}
+.slide.dark{background:var(--deep);color:#fff}
+
+.pad{position:absolute;inset:var(--m) var(--m) calc(var(--m) + 3.2cqw);
+  display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto 1fr;
+  column-gap:1.5cqw;row-gap:2.2cqw}
+
+/* ── header lock-up ──────────────────────────────────────── */
+.head{grid-column:1/-1;min-width:0}
+.head.nine{grid-column:1/10}
+.head.ten{grid-column:1/11}
+.eyebrow{font-family:var(--f-display);font-weight:700;font-size:.8cqw;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--leaf);margin-bottom:1cqw}
+.dark .eyebrow{color:#9fbf8e}
+h1{font-family:var(--f-display);font-weight:650;font-size:2.55cqw;line-height:1.28;
+  letter-spacing:-.018em;text-wrap:balance}
+.sub{font-family:var(--f-text);font-weight:400;font-size:1.25cqw;line-height:1.45;
+  color:var(--muted);margin-top:.8cqw;max-width:52cqw;text-wrap:pretty}
+.stage{grid-column:1/-1;min-width:0;min-height:0}
+
+/* ── footer ──────────────────────────────────────────────── */
+.foot{position:absolute;left:var(--m);right:var(--m);bottom:var(--m);display:flex;align-items:center;
+  font-family:var(--f-text);font-size:.8cqw;color:var(--faint)}
+.foot b{font-family:var(--f-display);font-weight:800;color:var(--green);display:flex;align-items:center;gap:.3cqw;letter-spacing:-.02em;font-size:.95cqw}
+.foot b svg{width:.95cqw;height:.95cqw}
+.dark .foot{color:#86a395}
+.dark .foot b{color:#fff}
+.foot .p{margin:0 .6em;color:#d3dacb}
+.dark .foot .p{color:#3f6655}
+.foot .no{margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* ── shared pieces ───────────────────────────────────────── */
+.ic{width:1.25cqw;height:1.25cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ibox{display:inline-flex;align-items:center;justify-content:center;width:2.4cqw;height:2.4cqw;border-radius:.6cqw;
+  background:var(--soft);color:var(--leaf);flex-shrink:0}
+.ibox.amber{background:var(--amber-bg);color:var(--amber)}
+.ibox.peach{background:var(--peach-bg);color:var(--peach)}
+.ibox.white{background:#fff}
+.lab{font-family:var(--f-display);font-weight:700;font-size:.72cqw;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:1cqw;background:var(--cream);padding:1.6cqw 1.8cqw;min-width:0}
+.card.soft{background:var(--soft);border-color:#dde6d1}
+.card.white{background:#fff}
+.card.amber{background:var(--amber-bg);border-color:#efe3c3}
+.card.peach{background:var(--peach-bg);border-color:#f1dccb}
+.card h3{font-family:var(--f-display);font-weight:700;font-size:1.2cqw;letter-spacing:-.015em;line-height:1.25}
+.card p,.txt{font-size:.98cqw;line-height:1.5;color:var(--ink-2)}
+.hi{font-style:italic;color:var(--green);font-weight:500}
+.en{color:var(--muted)}
+.num{font-family:var(--f-display);font-weight:500;font-size:.8cqw;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.asof{font-size:.75cqw;line-height:1.5;color:var(--faint)}
+mark{background:var(--soft);color:var(--deep);padding:.02em .2em;border-radius:.2em;font-weight:600}
+
+/* ── 1 · cover ───────────────────────────────────────────── */
+.cover .pad{grid-template-rows:auto 1fr auto}
+.brandlock{grid-column:1/-1;display:flex;align-items:center;gap:.9cqw;font-family:var(--f-display);font-weight:800;
+  font-size:2.4cqw;letter-spacing:-.06em}
+.brandlock .mk{width:3cqw;height:3cqw;border-radius:1cqw 1cqw 1cqw .3cqw;background:#fff;color:var(--deep);
+  display:flex;align-items:center;justify-content:center}
+.brandlock .mk svg{width:1.8cqw;height:1.8cqw}
+.brandlock .hd{font-size:1.15cqw;font-weight:500;letter-spacing:0;color:#9fbf8e;align-self:flex-end;margin-bottom:.45cqw}
+.cover .ttl{grid-column:1/8;align-self:end}
+.cover h1{font-size:4.6cqw;line-height:1.14;letter-spacing:-.03em;font-weight:700}
+.cover .sub{color:#c3d3c0;font-size:1.5cqw;margin-top:1.4cqw;max-width:40cqw}
+.cover .meta{grid-column:1/8;display:flex;gap:2.6cqw;align-items:baseline;border-top:1px solid #33604d;padding-top:1.3cqw}
+.cover .meta span{font-size:.95cqw;color:#86a395}
+.cover .meta span.on{color:#fff}
+.cover .meta .by{margin-left:auto;color:#fff}
+.art{position:absolute;right:6cqw;bottom:0;width:30cqw;height:40cqw}
+.arch{position:absolute;border-radius:12cqw 12cqw 0 0}
+.arch.a1{width:15cqw;height:32cqw;right:10cqw;background:#3a6b55;transform:rotate(-11deg);bottom:-3cqw}
+.arch.a2{width:16cqw;height:30cqw;right:1.5cqw;background:var(--sage);transform:rotate(8deg);bottom:-3cqw;
+  display:flex;align-items:center;justify-content:center;color:#eef3e6}
+.art .fig{position:absolute;bottom:0;width:12.5cqw;height:13.75cqw}
+.art .fig.f1{left:5.2cqw}
+.art .fig.f2{left:15.6cqw}
+.tile{position:absolute;width:5.6cqw;height:5.6cqw;border-radius:1.4cqw;background:#fffdf8;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1cqw 2.4cqw rgba(0,0,0,.18)}
+.tile svg{width:2.4cqw;height:2.4cqw}
+.tile.t1{top:6cqw;left:2cqw;transform:rotate(-10deg);color:#b38b5c}
+.tile.t2{bottom:17cqw;right:-1cqw;transform:rotate(12deg);color:var(--leaf)}
+.tile.t3{top:14.5cqw;left:13.45cqw;transform:rotate(6deg);color:var(--green)}
+.dot{position:absolute;border-radius:50%;background:#b7c8a2}
+.dot.d1{width:1.2cqw;height:1.2cqw;top:4cqw;right:3cqw}
+.dot.d2{width:.7cqw;height:.7cqw;top:18cqw;left:4cqw;background:#5f8a72}
+
+/* ── 2 · problem ─────────────────────────────────────────── */
+.prob{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:1.4cqw;height:100%}
+.prob .card{display:flex;flex-direction:column;gap:1.3cqw}
+.who{display:flex;align-items:center;gap:.8cqw}
+.who h3{font-size:1.35cqw}
+.rows{display:flex;flex-direction:column;gap:1.5cqw}
+.row b{display:block;font-family:var(--f-display);font-weight:700;font-size:1.3cqw;letter-spacing:-.01em;margin-bottom:.35cqw;color:var(--ink)}
+.row p{font-size:1.12cqw;line-height:1.5;color:var(--ink-2)}
+.prob .late{grid-column:1/-1;flex-direction:row;align-items:center;gap:1cqw;padding:1.1cqw 1.6cqw}
+.late p{font-family:var(--f-display);font-weight:650;font-size:1.3cqw;color:#7d6227;letter-spacing:-.01em}
+.late p span{font-weight:500;color:var(--amber)}
+
+/* ── 3 · numbers + who ───────────────────────────────────── */
+.s3 .stage{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto auto;align-content:start;column-gap:1.5cqw;row-gap:2.4cqw}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);column-gap:1.5cqw}
+.stat{border-top:2px solid var(--sage);padding-top:.9cqw;display:flex;flex-direction:column;min-width:0}
+.stat .num{margin-bottom:.4cqw}
+.stat .big{font-family:var(--f-display);font-weight:600;font-size:3cqw;line-height:1;letter-spacing:-.04em;color:var(--green)}
+.stat small{font-size:.75cqw;font-weight:500;letter-spacing:.02em;color:var(--faint);margin:.35cqw 0 .8cqw}
+.stat > b{font-family:var(--f-display);font-weight:700;font-size:1.08cqw;line-height:1.3;letter-spacing:-.01em;margin-bottom:.4cqw}
+.stat p{font-size:.92cqw;line-height:1.5;color:var(--ink-2)}
+.stat ul{list-style:none;display:flex;flex-direction:column;gap:.3cqw}
+.stat li{font-size:.92cqw;line-height:1.45;color:var(--ink-2);padding-left:.9cqw;position:relative}
+.stat li::before{content:"";position:absolute;left:0;top:.6cqw;width:.36cqw;height:.36cqw;border-radius:50%;background:var(--sage)}
+.stat b.n{font-weight:700;color:var(--ink)}
+.aud{grid-column:1/4;display:flex;flex-direction:column;justify-content:flex-start;gap:.5cqw;padding:2cqw}
+.aud .lab{color:var(--leaf)}
+.aud .big{font-family:var(--f-display);font-weight:600;font-size:4cqw;line-height:1;letter-spacing:-.045em;color:var(--green);margin-top:.2cqw}
+.aud p{font-size:1cqw;line-height:1.45;color:var(--ink)}
+.aud p a{color:inherit;text-decoration:underline;text-underline-offset:.15em}
+.whocard{grid-column:4/-1;display:flex;flex-direction:column;justify-content:flex-start;gap:1.3cqw;background:var(--deep);color:#fff;border:0;padding:2cqw 2.2cqw}
+.whocard .lab{color:#9fbf8e}
+.whocard .q{font-family:var(--f-display);font-weight:600;font-size:1.55cqw;line-height:1.35;letter-spacing:-.015em;color:#fff;max-width:50cqw}
+.whocard .pp{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw}
+.whocard .pp div{display:grid;grid-template-columns:2cqw 1fr;gap:.7cqw;align-items:start}
+.whocard .pp .ibox{width:2cqw;height:2cqw;background:#2d5c48;color:#cfe0c3;border-radius:.5cqw}
+.whocard .pp .ibox .ic{width:1cqw;height:1cqw}
+.whocard .pp p{font-size:.9cqw;line-height:1.45;color:#cddbcd}
+.whocard .pp p b{color:#fff;font-weight:600}
+.asof a{color:inherit;text-decoration:underline;text-underline-offset:.15em}
+
+/* ── 4 · why voice ───────────────────────────────────────── */
+.s4 .stage{display:grid;grid-template-columns:repeat(12,1fr);column-gap:1.5cqw;grid-template-rows:1fr auto;row-gap:1.4cqw}
+.prim{grid-column:1/9;display:flex;flex-direction:column;gap:1.3cqw}
+.prim .two{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;flex:1}
+.blk{background:#fff;border:1px solid #dde6d1;border-radius:.8cqw;padding:1.4cqw;display:flex;flex-direction:column;gap:.8cqw}
+.blk h3{display:flex;align-items:center;gap:.7cqw}
+.setup{list-style:none;display:flex;flex-wrap:wrap;gap:.4cqw;margin-top:-.2cqw}
+.setup li{font-size:.82cqw;color:var(--green);background:var(--soft);border-radius:.45cqw;padding:.28cqw .6cqw}
+.setup.dash{margin-top:.2cqw}
+.setup.dash li{background:#fff;border:1px solid #dfe4d9}
+.sec .card{display:flex;flex-direction:column}
+.blk .say{margin-top:auto;padding-top:.8cqw;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:.35cqw}
+.blk .say p{font-size:.92cqw}
+.prim .any{display:flex;align-items:center;gap:.7cqw;font-family:var(--f-display);font-weight:650;font-size:1.05cqw;color:var(--deep)}
+.sec{grid-column:9/-1;display:flex;flex-direction:column;gap:1.2cqw}
+.sec .lab{margin-bottom:-.2cqw}
+.sec .card{flex:1;display:flex;flex-direction:column;gap:.7cqw}
+.sec .card h3{display:flex;align-items:center;gap:.7cqw}
+.sec .card .tag{margin-left:auto;font-family:var(--f-text);font-weight:500;font-size:.7cqw;letter-spacing:0;color:var(--muted);background:var(--soft-2);border:1px solid var(--line);border-radius:.3cqw;padding:.2cqw .45cqw}
+.bottomline{grid-column:1/-1;display:flex;align-items:center;gap:1cqw;border-top:1px solid var(--line);padding-top:1.1cqw;
+  font-family:var(--f-display);font-weight:700;font-size:1.45cqw;letter-spacing:-.02em;color:var(--deep)}
+.bottomline span{font-weight:500;color:var(--muted)}
+
+/* ── 5 · solution ────────────────────────────────────────── */
+.s5 .stage{display:grid;grid-template-columns:repeat(12,1fr);column-gap:1.5cqw;grid-template-rows:1fr auto;row-gap:1.3cqw}
+.fh{display:flex;align-items:center;gap:.7cqw}
+.fh .num{margin-left:auto;font-size:.9cqw}
+.checkin{grid-column:1/7;display:flex;flex-direction:column;gap:.9cqw}
+.checkin .askq{font-size:.98cqw;line-height:1.45}
+.checkin .askq .hi{font-size:1.02cqw}
+.caps{display:grid;grid-template-columns:1fr 1fr;gap:.5cqw;flex:1;align-content:stretch}
+.caps div{display:flex;align-items:center;background:#fff;border:1px solid #dde6d1;border-radius:.6cqw;padding:.55cqw .8cqw;font-size:.84cqw;line-height:1.4;color:var(--ink-2)}
+.caps div b{color:var(--ink);font-weight:600}
+.caps .wide{grid-column:1/-1}
+.flows{grid-column:7/-1;display:flex;flex-direction:column;gap:.9cqw}
+.flow{display:flex;flex-direction:column;gap:.55cqw;padding:1cqw 1.4cqw;flex:1;justify-content:center}
+.flow h3{font-size:1.1cqw}
+.flow .ibox{width:2.1cqw;height:2.1cqw}
+.flow .ibox .ic{width:1.1cqw;height:1.1cqw}
+.flow p{font-size:.9cqw}
+.vision{grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:1.4cqw;align-items:center;padding:1.3cqw 1.8cqw;
+  border:1px solid #cfe3d8;background:#e3f0e9}
+.vision .lab{display:flex;align-items:center;gap:.4cqw;color:var(--green)}
+.vision .lab .ic{width:.9cqw;height:.9cqw}
+.vt{font-family:var(--f-display);font-weight:700;font-size:1.25cqw;line-height:1.25;letter-spacing:-.015em;color:var(--deep);margin-top:.4cqw}
+.vision .vs{font-size:.82cqw;line-height:1.45;color:var(--ink-2);margin-top:.3cqw}
+.vi{display:flex;align-items:center;gap:.9cqw;background:#fff;border-radius:.8cqw;padding:.8cqw .9cqw;height:100%}
+.vi b{display:block;font-family:var(--f-display);font-weight:700;font-size:.98cqw;color:var(--ink)}
+.vi p{font-size:.85cqw;line-height:1.4;color:var(--ink-2)}
+.vk{display:block;font-family:var(--f-display);font-weight:700;font-size:.62cqw;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.1cqw}
+.vi .ibox{width:2.6cqw;height:2.6cqw;color:#fff}
+.vi .ibox.g{background:#3f8f6b}.vi .ibox.p{background:#e0845a}.vi .ibox.a{background:#d9a634}.vi .ibox.s{background:#7a9f5f}
+
+/* ── 6 · revenue ─────────────────────────────────────────── */
+.s6 .stage{display:flex;flex-direction:column;justify-content:center;gap:2.4cqw}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw}
+.trio .card{display:flex;flex-direction:column;gap:1cqw;padding:2.4cqw 2.2cqw}
+.trio .fig{font-family:var(--f-display);font-weight:600;font-size:3.6cqw;line-height:1;letter-spacing:-.045em;color:var(--green);margin-top:.6cqw}
+.trio .fig small{font-family:var(--f-text);font-weight:400;font-size:1cqw;letter-spacing:0;color:var(--muted);margin-left:.4cqw}
+.trio h3{font-size:1.35cqw}
+.trio p{font-size:1.05cqw}
+.chip{align-self:flex-start;font-family:var(--f-display);font-weight:700;font-size:.7cqw;letter-spacing:.14em;text-transform:uppercase;
+  padding:.35cqw .6cqw;border-radius:.35cqw;background:var(--soft);color:var(--green)}
+.card.soft .chip{background:#fff}
+.chip.amber{background:var(--amber-bg);color:var(--amber)}
+.chip.peach{background:var(--peach-bg);color:var(--peach)}
+.margin{display:flex;align-items:center;gap:1cqw;font-family:var(--f-display);font-weight:650;font-size:1.4cqw;letter-spacing:-.02em;color:var(--deep);
+  border-top:1px solid var(--line);padding-top:1.3cqw}
+
+/* ── 7 · gtm ─────────────────────────────────────────────── */
+.s7 .stage{display:flex;flex-direction:column;gap:1.8cqw;justify-content:center}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw}
+.steps .card{display:flex;flex-direction:column;gap:.8cqw;padding:1.8cqw}
+.steps .n{font-family:var(--f-display);font-weight:600;font-size:2.6cqw;line-height:1;letter-spacing:-.04em;color:var(--sage)}
+.steps h3{font-size:1.3cqw}
+.steps p{font-size:1.08cqw}
+.lower{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5cqw}
+.ninety{display:flex;flex-direction:column;justify-content:center;gap:.6cqw;padding:1.6cqw 1.8cqw;background:var(--deep);border:0}
+.ninety .big{font-family:var(--f-display);font-weight:650;font-size:1.6cqw;letter-spacing:-.02em;color:#fff;line-height:1.25}
+.ninety .lab{color:#9fbf8e}
+.metrics{grid-column:2/-1;display:flex;flex-direction:column;justify-content:center;gap:.8cqw;padding:1.6cqw 1.8cqw}
+.metrics .lab{color:var(--leaf)}
+.ms{display:flex;flex-wrap:wrap;gap:.6cqw}
+.ms span{font-size:.95cqw;color:var(--green);background:#fff;border:1px solid #dde6d1;border-radius:.5cqw;padding:.55cqw .85cqw}
+
+/* ── 8 · dependencies ────────────────────────────────────── */
+.s8 .stage{display:flex;flex-direction:column;justify-content:center}
+.dep{width:100%;border-collapse:collapse}
+.dep th{text-align:left;font-family:var(--f-display);font-weight:700;font-size:.72cqw;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);
+  padding:0 1.2cqw .8cqw 0;border-bottom:1px solid var(--line)}
+.dep td{vertical-align:top;padding:1cqw 1.2cqw 1cqw 0;border-bottom:1px solid var(--line-2);font-size:1.08cqw;line-height:1.45;color:var(--ink-2)}
+.dep tr:last-child td{border-bottom:0}
+.dep td:first-child{width:27%}
+.dep td:nth-child(2){width:25%}
+.dep td b{display:block;font-family:var(--f-display);font-weight:700;font-size:1.2cqw;color:var(--ink);letter-spacing:-.01em}
+.dep td small{display:block;font-size:.88cqw;color:var(--faint);margin-top:.2cqw}
+.dep td.fb{color:var(--ink)}
+.dep tr.minor td,.dep tr.minor td.fb{color:var(--muted)}
+.dep tr.minor td b{color:var(--ink-2);font-weight:600}
+
+/* ── notes ───────────────────────────────────────────────── */
+.notes{max-width:1600px;margin:9px auto 0;padding:0 30px;font-size:13.5px;line-height:1.6}
+.notes summary{cursor:pointer;color:#4f6a5c;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-family:var(--f-display);list-style:none}
+.notes summary::-webkit-details-marker{display:none}
+.notes summary::before{content:"▸ "}
+.notes[open] summary::before{content:"▾ "}
+.notes .n{background:#fff;padding:15px 19px;margin-top:6px;border-left:3px solid var(--leaf);color:#22342c}
+.notes .n .src{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);color:#6d7c6c;font-size:12.5px}
+.notes .n .src b{font-family:var(--f-display);font-weight:700;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#9aa78f;margin-right:.6em}
+body.hide-notes .notes{display:none}
+
+/* ── presenter mode ──────────────────────────────────────── */
+body.presenting{overflow:hidden;background:#0f2a20}
+body.presenting .bar,body.presenting .notes{display:none}
+body.presenting .deck{padding:0}
+body.presenting .slot{display:none;margin:0}
+body.presenting .slot.is-live{display:grid;place-items:center;position:fixed;inset:0;z-index:40;background:#0f2a20}
+body.presenting .slot.is-live .wrap{max-width:none;padding:0;width:min(100vw, calc(100vh * 16 / 9))}
+body.presenting .slide{box-shadow:none}
+.pm-hud{position:fixed;left:18px;bottom:14px;z-index:60;display:none;font-size:12px;color:#7f9a8b;letter-spacing:.06em}
+body.presenting .pm-hud{display:block}
+.pm-exit{position:fixed;top:14px;right:16px;z-index:60;display:none;align-items:center;gap:6px;
+  font-family:var(--f-text);font-size:12px;color:#d6e2d9;background:rgba(15,42,32,.55);border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;padding:6px 12px 6px 10px;cursor:pointer;opacity:.6;
+  transition:opacity .15s ease-out,background-color .15s ease-out,transform .12s ease-out}
+.pm-exit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pm-exit:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.pm-exit:hover{opacity:1;background:rgba(15,42,32,.85)}}
+body.presenting .pm-exit{display:inline-flex}
+
+/* ── print / PDF: one slide per 16:9 page ────────────────── */
+@page{size:1600px 900px;margin:0}
+@media print{
+  body{background:#fff}
+  .bar,.notes,.pm-hud,.pm-exit{display:none!important}
+  .deck{padding:0}
+  .wrap{max-width:none;padding:0}
+  .slot{margin:0;break-after:page;page-break-after:always}
+  .slot:last-child{break-after:auto;page-break-after:auto}
+  .slide{width:1600px;height:900px;box-shadow:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="hide-notes">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><polyline points="22 8 22 2 16 2"/><line x1="16" x2="22" y1="8" y2="2"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><polyline points="16 2 16 8 22 8"/><line x1="22" x2="16" y1="2" y2="8"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-phonebox" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-steth" viewBox="0 0 24 24"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="bar">
+  <span class="t"><svg class="ic" style="width:16px;height:16px"><use href="#i-leaf"/></svg>saath <span class="m">— Pitch deck · Scaler × Wispr Flow</span></span>
+  <span class="sp"></span>
+  <button id="t-present">Present</button>
+</div>
+
+<main class="deck">
+
+<!-- ═══ 1 · Title ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide dark cover">
+  <div class="art" aria-hidden="true">
+    <div class="arch a1"></div>
+    <div class="arch a2"></div>
+    <svg class="fig f1" viewBox="0 0 200 220">
+      <path d="M30 220C30 168 60 142 100 142s70 26 70 78z" fill="#f4ecdc"/>
+      <path d="M88 143c-16 2-28 7-36 15l12 62h26zM112 143c16 2 28 7 36 15l-12 62h-26z" fill="#b07f5a"/>
+      <rect x="88" y="116" width="24" height="30" rx="10" fill="#c99670"/>
+      <circle cx="66" cy="96" r="7" fill="#c99670"/><circle cx="134" cy="96" r="7" fill="#c99670"/>
+      <ellipse cx="100" cy="92" rx="34" ry="38" fill="#dcae86"/>
+      <path d="M66 90c-2-22 10-33 20-35-8 10-12 22-12 36zM134 90c2-22-10-33-20-35 8 10 12 22 12 36z" fill="#ecebe6"/>
+      <circle cx="86" cy="95" r="2.6" fill="#2f3b35"/><circle cx="114" cy="95" r="2.6" fill="#2f3b35"/>
+      <g fill="none" stroke="#2f3b35" stroke-width="3"><circle cx="86" cy="95" r="9.5"/><circle cx="114" cy="95" r="9.5"/><path d="M95.5 95h9"/></g>
+      <path d="M83 113c8-7 15-5 17-3 2-2 9-4 17 3-8 5-14 3-17 2-3 1-9 3-17-2z" fill="#f4f2ec"/>
+    </svg>
+    <svg class="fig f2" viewBox="0 0 200 220">
+      <path d="M62 96c-4-44 20-56 38-56s42 12 38 56l4 64c-12 6-24 0-26-10H84c-2 10-14 16-26 10z" fill="#2b2320"/>
+      <path d="M30 220c0-50 30-74 70-74s70 24 70 74z" fill="#e0845a"/>
+      <rect x="88" y="118" width="24" height="30" rx="10" fill="#bf8661"/>
+      <ellipse cx="100" cy="92" rx="32" ry="36" fill="#d39d76"/>
+      <path d="M68 90c2-28 18-37 36-37 16 0 28 10 28 30-14-2-32-12-40-22-6 12-14 22-24 29z" fill="#2b2320"/>
+      <circle cx="88" cy="98" r="3" fill="#2b2320"/><circle cx="112" cy="98" r="3" fill="#2b2320"/>
+      <path d="M92 112q8 6 16 0" fill="none" stroke="#7a3f2a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M154 176c4-34-2-52-12-62" fill="none" stroke="#e0845a" stroke-width="18" stroke-linecap="round"/>
+      <rect x="134" y="80" width="13" height="27" rx="3.5" fill="#1e4636"/>
+      <circle cx="142" cy="108" r="9" fill="#d39d76"/>
+      <path d="M158 84q6 8 0 16M167 78q10 14 0 28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <div class="tile t1"><svg class="ic"><use href="#i-heart"/></svg></div>
+    <div class="tile t3"><svg class="ic"><use href="#i-phone"/></svg></div>
+    <div class="tile t2"><svg class="ic"><use href="#i-pill"/></svg></div>
+    <span class="dot d1"></span><span class="dot d2"></span>
+  </div>
+  <div class="pad">
+    <div class="brandlock"><span class="mk"><svg class="ic"><use href="#i-leaf"/></svg></span>saath<span class="hd">साथ</span></div>
+    <div class="ttl">
+      <h1>Voice care for parents who won’t use an app</h1>
+      <p class="sub">No app. Just a daily call. Parents talk, and children finally know the truth.</p>
+    </div>
+    <div class="meta"><span class="on">Scaler × Wispr Flow · Round 2</span><span>Healthcare</span><span class="by">Govind Goel &amp; Vidit Singhal</span></div>
+  </div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">“Saath means ‘together’. We built a voice companion that calls parents every day, in their language, and turns what they say into a clear picture for their children.”</div></details>
+</section>
+
+<!-- ═══ 2 · Problem ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide">
+  <div class="pad">
+    <div class="head ten"><div class="eyebrow">The problem</div>
+      <h1>Managing health is a daily chore parents quietly skip — and it turns into a daily chore of worry for their children</h1></div>
+    <div class="stage">
+      <div class="prob">
+        <div class="card soft">
+          <div class="who"><span class="ibox white"><svg class="ic"><use href="#i-home"/></svg></span><h3>For parents</h3></div>
+          <div class="rows">
+            <div class="row"><b>Health is a long to-do list</b><p>Tablets morning and night, a daily walk, BP and sugar checks, eating on time, noticing when a strip is about to run out. It’s tiring, and no one keeps track.</p></div>
+            <div class="row"><b>So things slip, quietly</b><p>A missed walk, a skipped evening dose, knee pain, poor sleep, a medicine that ran out three days ago. None of it is written down anywhere.</p></div>
+            <div class="row"><b>They don’t want to be a burden</b><p>Minor aches, a missed dose, a medicine running out — they keep it to themselves. On the phone, the answer is always <span class="hi">“sab theek hai”</span> <span class="en">(all is well).</span></p></div>
+          </div>
+        </div>
+        <div class="card white">
+          <div class="who"><span class="ibox peach"><svg class="ic"><use href="#i-users"/></svg></span><h3>For children</h3></div>
+          <div class="rows">
+            <div class="row"><b>Far away, and worried</b><p>Every call turns into a checklist of medicines, walks and refills, and they still never get the full picture.</p></div>
+            <div class="row"><b>Errands from another city</b><p>Refills, lab tests and doctor visits all have to be arranged from far away, usually after something has already run out.</p></div>
+          </div>
+        </div>
+        <div class="card amber late"><span class="ibox amber" style="background:#fff"><svg class="ic"><use href="#i-alert"/></svg></span><p>The real picture shows up too late — <span>when a parent is already in a hospital bed, after weeks of small signs nobody heard about.</span></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">2</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">The parent side and the child side are the same problem seen from two cities. Nothing is recorded, so nothing is noticed until it becomes serious.</div></details>
+</section>
+
+<!-- ═══ 3 · Why it matters + who ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s3">
+  <div class="pad">
+    <div class="head ten"><div class="eyebrow">Why it matters · Who it’s for</div>
+      <h1>157 million Indians are 60+, most live with chronic illness, and few have anyone keeping track</h1></div>
+    <div class="stage">
+      <div class="stats">
+        <div class="stat"><span class="num">01</span><div class="big">157M</div><small>Indians aged 60+</small>
+          <b>Ageing Bharat is huge, and mostly rural</b><p>71% live in rural India. By 2050 this grows to ~346 million.</p></div>
+        <div class="stat"><span class="num">02</span><div class="big">75%</div><small>have a chronic disease</small>
+          <b>Most live with chronic illness, and few manage it well</b>
+          <ul>
+            <li>Only <b class="n">~29%</b> with high BP have it under control</li>
+            <li>Only <b class="n">~51%</b> keep taking long-term medicines</li>
+            <li><b class="n">48%</b> don’t get enough exercise; 1 in 3 get none</li>
+          </ul></div>
+        <div class="stat"><span class="num">03</span><div class="big">28%</div><small>of rural elders</small>
+          <b>Living alone as empty nesters</b><p>Their children have moved away. They live alone or with only an ageing spouse, with no younger family member at home.</p></div>
+        <div class="stat"><span class="num">04</span><div class="big">41%</div><small>own a smartphone</small>
+          <b>Apps don’t reach them</b><p>And 2 in 3 elders find digital tools “too confusing.”</p></div>
+      </div>
+      <div class="card soft aud">
+        <span class="lab">Our primary audience</span>
+        <div class="big">40M</div>
+        <p>Elders with a chronic illness whose children all live away (~118M with a chronic disease × ~35% empty nesters). <a href="https://www.niti.gov.in/sites/default/files/2024-02/Senior%20Care%20Reforms%20in%20India%20FINAL%20FOR%20WEBSITE_compressed.pdf" target="_blank" rel="noopener">Source</a></p>
+      </div>
+      <div class="card whocard">
+        <span class="lab">Who we start with</span>
+        <p class="q">“A daughter in Bengaluru, a father in Jaunpur on BP tablets. He picks up every call, but won’t open an app.”</p>
+        <div class="pp">
+          <div><span class="ibox"><svg class="ic"><use href="#i-user"/></svg></span><p><b>Parent (user).</b> 60+, in a Tier-2/3 town or village, speaks Hindi or a regional language, on regular medicines. Uses any phone and is comfortable talking on it, but not using apps.</p></div>
+          <div><span class="ibox"><svg class="ic"><use href="#i-users"/></svg></span><p><b>Child (payer).</b> Lives in a metro or abroad, already pays for the parent’s medicines, and calls daily out of worry.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">3</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">Four points: scale, illness, distance, and why apps fail. The BP treatment and control figures are for adults 45+, not only 60+. ~40M primary audience is our own estimate: ~118M elders with a chronic disease × ~35% empty nesters.
+<p class="src"><b>Sources</b>UN WPP 2024 / WHO SEARO (157M, 346M by 2050) · NITI Aayog 2024 (71% rural, 75% chronic disease) · LASI Wave 1 (rural: 6.3% alone + 21.5% with spouse only) · PLOS Medicine 2021 (51% treated, 29% controlled) · WHO-SAGE2 2023 (51% adherence) · BMC Geriatrics 2023 (48% inactive), Heliyon 2021 (33% no activity) · SSM Population Health 2023 (35% empty nest) · HelpAge India 2025 (41% smartphone, 66% find tools confusing)</p></div></details>
+</section>
+
+<!-- ═══ 4 · Why voice ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s4">
+  <div class="pad">
+    <div class="head nine"><div class="eyebrow">Why voice</div>
+      <h1>A phone call is the one thing every parent already answers</h1>
+      <p class="sub">We make it the main way health gets tracked.</p></div>
+    <div class="stage">
+      <div class="card soft prim">
+        <span class="lab">Primary · AI voice calls, both ways</span>
+        <div class="two">
+          <div class="blk">
+            <h3><span class="ibox"><svg class="ic"><use href="#i-out"/></svg></span>Outgoing — a daily check-in call</h3>
+            <p class="txt">A daily call in the parent’s language. Children set up the call time, medicines and doses, walks and exercise, food and sleep, and which refills to watch.</p>
+            <div class="say">
+              <p><span class="hi">“Subah ki BP ki goli li? Raat neend kaisi aayi?”</span> <span class="en">— Did you take your morning BP tablet? How did you sleep?</span></p>
+            </div>
+          </div>
+          <div class="blk">
+            <h3><span class="ibox"><svg class="ic"><use href="#i-in"/></svg></span>Incoming — parents call anytime</h3>
+            <p class="txt">The same number works the other way. Parents call whenever they want to report something or say how they’re feeling.</p>
+            <div class="say">
+              <p><span class="hi">“Dawai khatam ho gayi”</span> <span class="en">— My medicine has run out</span></p>
+            </div>
+          </div>
+        </div>
+        <p class="any"><svg class="ic"><use href="#i-check"/></svg>No typing, no app, works on any phone. The parent just talks.</p>
+      </div>
+      <div class="sec">
+        <span class="lab">Secondary · everything else supports the calls</span>
+        <div class="card white">
+          <h3><span class="ibox peach"><svg class="ic"><use href="#i-phonebox"/></svg></span>App — for children</h3>
+          <p>Everything from the calls becomes one simple dashboard.</p>
+          <ul class="setup dash"><li>Medicines taken</li><li>Steps and activity</li><li>Sleep</li><li>Mood and pain</li><li>BP and sugar readings</li><li>Refills to approve</li><li>Alerts</li></ul>
+        </div>
+        <div class="card white">
+          <h3><span class="ibox amber"><svg class="ic"><use href="#i-watch"/></svg></span>Fitness tracker<span class="tag">Optional</span></h3>
+          <p>Connected to the app. Steps and sleep show up for the child and shape the next call.</p>
+        </div>
+      </div>
+      <p class="bottomline"><svg class="ic" style="width:1.5cqw;height:1.5cqw;color:var(--leaf)"><use href="#i-mic"/></svg>Voice is the product. <span>The app and the tracker make it richer.</span></p>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">4</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">Voice is primary in both directions: we call them every day, and they can call us anytime. The app is for children; the parent never needs one.</div></details>
+</section>
+
+<!-- ═══ 5 · Solution ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s5">
+  <div class="pad">
+    <div class="head ten"><div class="eyebrow">Solution</div>
+      <h1>A daily voice check-in that turns parents’ answers into action for their children</h1></div>
+    <div class="stage">
+      <div class="card soft checkin">
+        <h3 class="fh"><span class="ibox white"><svg class="ic"><use href="#i-mic"/></svg></span>Daily health check-in<span class="num">01</span></h3>
+        <p class="askq"><span class="hi">“Subah ki dawai li? Aaj walk pe gaye? Tabiyat kaisi hai?”</span><br><span class="en">(Did you take your morning medicine? Did you go for a walk today? How are you feeling?)</span></p>
+        <div class="caps">
+          <div><span><b>Medicines</b> — taken or missed, and why (forgot, ran out, side effects, felt unwell)</span></div>
+          <div><span><b>Medicine stock</b> — tablets left, and what’s running low</span></div>
+          <div><span><b>Activity</b> — walk, yoga or other exercise, or why not</span></div>
+          <div><span><b>Sleep</b> — how well they slept</span></div>
+          <div><span><b>Food</b> — eating on time and normally</span></div>
+          <div><span><b>Readings</b> — BP or sugar numbers, if checked</span></div>
+          <div class="wide"><span><b>How they feel</b> — mood, energy, any pain or dizziness</span></div>
+        </div>
+      </div>
+      <div class="flows">
+        <div class="card white flow"><h3 class="fh"><span class="ibox"><svg class="ic"><use href="#i-pill"/></svg></span>Medicine running low<span class="num">02</span></h3><p>The parent mentions it, or the assistant tracks tablets left. A refill request appears on the child’s app; one tap approves it and sends it to the pharmacy.</p></div>
+        <div class="card white flow"><h3 class="fh"><span class="ibox peach"><svg class="ic"><use href="#i-heart"/></svg></span>Not feeling well<span class="num">03</span></h3><p>If the parent mentions dizziness, pain or eating less, the child gets a gentle note: <span class="hi" style="font-style:normal">“Papa mentioned knee pain twice this week. Maybe ask him about it.”</span></p></div>
+        <div class="card white flow"><h3 class="fh"><span class="ibox amber"><svg class="ic"><use href="#i-alert"/></svg></span>Emergency<span class="num">04</span></h3><p>If the parent reports something serious (chest pain, a fall), the family is alerted immediately and the parent is told to call 112.</p></div>
+      </div>
+      <div class="card vision">
+        <div class="vh">
+          <span class="lab"><svg class="ic"><use href="#i-spark"/></svg>Long-term vision</span>
+          <p class="vt">From a daily check-in to everything an ageing parent needs</p>
+          <p class="vs">Same number, same calls. Anything a parent needs, they just say, and the child approves.</p>
+        </div>
+        <div class="vi"><span class="ibox g"><svg class="ic"><use href="#i-steth"/></svg></span><div><span class="vk">Next</span><b>Healthcare OS</b><p>Pharmacy refills and delivery, doctor appointments and teleconsults, lab tests at home</p></div></div>
+        <div class="vi"><span class="ibox p"><svg class="ic"><use href="#i-bag"/></svg></span><div><span class="vk">Then</span><b>Errands</b><p>A gas cylinder, groceries, a plumber or electrician, a cab to the doctor</p></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">5</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">Demo journey to narrate: Papa’s morning call — he took his BP tablet, skipped his walk because of knee pain, and says the strip is almost finished. His daughter’s app shows the check-in summary, a refill to approve with one tap, and a note about his knee. Then the vision: health first, then pharmacy, doctors, lab tests and errands — a healthcare OS for ageing parents.</div></details>
+</section>
+
+<!-- ═══ 6 · Revenue ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s6">
+  <div class="pad">
+    <div class="head nine"><div class="eyebrow">Revenue model</div>
+      <h1>Children pay a monthly subscription, and refills add a second revenue line</h1></div>
+    <div class="stage">
+      <div class="trio">
+        <div class="card soft"><span class="chip">Primary</span><div class="fig">₹499–999<small>/ month</small></div><h3>Family subscription</h3><p>Per parent, paid by the child. The first week of calls is free, so the parent experiences the call before anyone pays.</p></div>
+        <div class="card white"><span class="chip amber">Secondary</span><div class="fig">Commission</div><h3>On medicine refills</h3><p>A commission or convenience fee on refills sent to partner pharmacies.</p></div>
+        <div class="card white"><span class="chip peach">Unit cost</span><div class="fig">₹250–500<small>/ month</small></div><h3>Cost per parent</h3><p>A 2–3 minute daily call plus a few incoming calls. Voice minutes cost roughly ₹2–6 a minute all-in (estimate to verify).</p></div>
+      </div>
+      <p class="margin"><svg class="ic" style="width:1.5cqw;height:1.5cqw;color:var(--leaf)"><use href="#i-check"/></svg>So the subscription leaves a healthy margin.</p>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">6</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">The voice cost per minute is our own estimate and should be verified against the telephony and speech providers we pick.</div></details>
+</section>
+
+<!-- ═══ 7 · GTM ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s7">
+  <div class="pad">
+    <div class="head nine"><div class="eyebrow">GTM · Launch plan</div>
+      <h1>We reach parents through their children</h1>
+      <p class="sub">How we reach the first 100–1,000 families.</p></div>
+    <div class="stage">
+      <div class="steps">
+        <div class="card white"><span class="n">01</span><h3>Children first</h3><p>Instagram, YouTube, NRI Facebook groups and apartment WhatsApp groups: <b>“Your parents won’t use an app. They will answer a call.”</b> The child signs up with the parent’s number, language, call time and medicine list.</p></div>
+        <div class="card white"><span class="n">02</span><h3>Employer, alumni and RWA pilots</h3><p>Companies with many employees from other states, college alumni groups, and metro housing societies whose residents have parents in UP, Bihar, Rajasthan and MP.</p></div>
+        <div class="card white"><span class="n">03</span><h3>Senior living and old-age homes</h3><p>Senior housing societies and old-age homes (<i>vridh ashram</i>), where many parents live together. One partnership reaches dozens of parents at once, and their children sign up from wherever they live.</p></div>
+      </div>
+      <div class="lower">
+        <div class="card ninety"><span class="lab">First 90 days · launch plan</span><p class="big">3 towns + 1 metro cluster of children</p></div>
+        <div class="card soft metrics"><span class="lab">What we measure</span>
+          <div class="ms"><span>Daily check-in completion rate</span><span>How often children open the app</span><span>Refill approval time</span><span>Parent feedback after week 1</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">7</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">The child is the buyer and already online; the parent only ever experiences a phone call. The free first week lets the parent trust the call before anyone pays.</div></details>
+</section>
+
+<!-- ═══ 8 · Dependencies ═══ -->
+<section class="slot">
+<div class="wrap"><div class="slide s8">
+  <div class="pad">
+    <div class="head nine"><div class="eyebrow">What we depend on</div>
+      <h1>Every vendor is replaceable, and the parent never depends on an app</h1></div>
+    <div class="stage">
+      <table class="dep">
+        <thead><tr><th>Dependency</th><th>Role</th><th>If it gets costly or stops working</th></tr></thead>
+        <tbody>
+          <tr><td><b>Voice agent</b><small>Vapi · speech-to-text and text-to-speech</small></td><td>Live Hindi–English conversation on the call</td><td class="fb">Swap to another voice-agent platform, or fall back to short, structured prompts with rule-based answers.</td></tr>
+          <tr><td><b>AI model</b><small>OpenAI</small></td><td>Understands replies and writes the child’s summary</td><td class="fb">Rule-based flows still cover the core check-in. If prices rise: shorter prompts, caching, or India-hosted / open models.</td></tr>
+          <tr><td><b>Phone calls</b><small>Twilio</small></td><td>The daily outgoing call and parents’ incoming calls</td><td class="fb">Switch providers; telephony is a commodity service with several Indian options.</td></tr>
+          <tr><td><b>Hosting</b><small>Railway</small></td><td>Runs the backend and daily call scheduler</td><td class="fb">A standard containerised app; it can move to any cloud in a day.</td></tr>
+          <tr class="minor"><td><b>Pharmacy partners</b><small>Secondary</small></td><td>Fulfilling approved refills</td><td class="fb">Start with the parent’s local chemist over phone or WhatsApp; the check-in and family view still work without a partner.</td></tr>
+          <tr class="minor"><td><b>Fitness tracker data</b><small>Secondary · optional</small></td><td>Activity and sleep in the app</td><td class="fb">Fully optional; everything else works without a device.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><b><svg class="ic"><use href="#i-leaf"/></svg>saath</b><span class="p">|</span>Voice care for parents<span class="no">8</span></div>
+</div></div>
+<details class="notes" open><summary>Speaker notes</summary><div class="n">The voice experience is what we design for; any single vendor can be replaced.</div></details>
+</section>
+
+</main>
+
+<script>
+/* Presenter mode: one slide full screen. P or the Present button to enter,
+   arrows / space / click to advance, Escape to leave. */
+(function () {
+  var slots = [].slice.call(document.querySelectorAll('.deck > .slot'));
+  var body = document.body, i = 0, on = false;
+  var hud = document.createElement('div');
+  hud.className = 'pm-hud';
+  body.appendChild(hud);
+  var exit = document.createElement('button');
+  exit.className = 'pm-exit';
+  exit.type = 'button';
+  exit.setAttribute('aria-label', 'Exit present mode');
+  exit.innerHTML = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>Exit';
+  exit.addEventListener('click', function () { leave(); });
+  body.appendChild(exit);
+
+  function paint() {
+    slots.forEach(function (s, n) { s.classList.toggle('is-live', n === i); });
+    hud.textContent = (i + 1) + ' / ' + slots.length;
+  }
+  function nearest() {
+    var mid = innerHeight / 2, best = 0, gap = Infinity;
+    slots.forEach(function (s, n) {
+      var r = s.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < gap) { gap = d; best = n; }
+    });
+    return best;
+  }
+  function enter() {
+    if (on) return;
+    i = nearest(); on = true;
+    body.classList.add('presenting');
+    paint();
+    var el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  }
+  function leave() {
+    if (!on) return;
+    on = false;
+    body.classList.remove('presenting');
+    slots.forEach(function (s) { s.classList.remove('is-live'); });
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    slots[i].scrollIntoView({ block: 'center' });
+  }
+  function go(d) {
+    var n = i + d;
+    if (n < 0 || n >= slots.length) return;
+    i = n; paint();
+  }
+  document.getElementById('t-present').addEventListener('click', enter);
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) leave(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!on) { if (e.key === 'p' || e.key === 'P') { e.preventDefault(); enter(); } return; }
+    switch (e.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); go(1); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': e.preventDefault(); go(-1); break;
+      case 'Home': e.preventDefault(); i = 0; paint(); break;
+      case 'End': e.preventDefault(); i = slots.length - 1; paint(); break;
+      case 'Escape': case 'p': case 'P': e.preventDefault(); leave(); break;
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (!on || e.target.closest('a,button')) return;
+    go(e.clientX < innerWidth / 3 ? -1 : 1);
+  });
+  var m = /^#(\d+)$/.exec(location.hash);
+  if (m) {
+    i = Math.min(Math.max(+m[1], 1), slots.length) - 1;
+    on = true; body.classList.add('presenting'); paint();
+  }
+})();
+</script>
+</body>
+</html>
