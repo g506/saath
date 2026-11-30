@@ -7,6 +7,7 @@ import { AccountGate } from './account';
 import { CallCheckins } from './checkin-calls';
 import { CareProgress } from './progress';
 import { Brand } from './brand';
+import { DemoCall } from './demo-call';
 
 type Row = Record<string, any>;
 type View = 'parent' | 'children';
@@ -162,9 +163,10 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
                 <div className="phone-contact">
                   <span className="phone-contact-avatar"><img src="/brand/saath-mark.svg" alt="" width="70" height="70"/></span>
                   <h2>Saath</h2><p>Aapka apna saathi</p>
-                  <div className="phone-call-status" role="status">{callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':callState==='listening'?(muted?'Microphone muted':'I’m listening…'):callState==='ended'?'Call ended':voice.enabled?'Ready for your call':'Ready when you are'}</div>
-                  {callStartedAt!==null?<time className="phone-call-timer" aria-label="Call duration">{Math.floor(callElapsed/60).toString().padStart(2,'0')}:{(callElapsed%60).toString().padStart(2,'0')}</time>:<span className="phone-call-subtitle">{callState==='ended'?'Jab chahein, phir baat karein.':'बातों में भी, देखभाल में भी — साथ।'}</span>}
+                  {!profile.is_demo&&<div className="phone-call-status" role="status">{callState==='connecting'?'Connecting…':callState==='speaking'?'Saath is speaking…':callState==='listening'?(muted?'Microphone muted':'I’m listening…'):callState==='ended'?'Call ended':voice.enabled?'Ready for your call':'Ready when you are'}</div>}
+                  {!profile.is_demo&&(callStartedAt!==null?<time className="phone-call-timer" aria-label="Call duration">{Math.floor(callElapsed/60).toString().padStart(2,'0')}:{(callElapsed%60).toString().padStart(2,'0')}</time>:<span className="phone-call-subtitle">{callState==='ended'?'Jab chahein, phir baat karein.':'बातों में भी, देखभाल में भी — साथ।'}</span>)}
                 </div>
+                {profile.is_demo?<DemoCall active={view==='parent'}/>:<>
                 <div className="phone-response" aria-live="polite"><span>{transcript.length?'LATEST RESPONSE':'AAPKE LIYE, HAMESHA'}</span><p lang={transcript.length&&profile.language!=='English'?'hi':'en'}>{transcript.length?spoken:'Dawai ho ya dil ki baat, main yahin hoon.'}</p></div>
                 <div className="phone-tools">
                   <button type="button" className="phone-tool" disabled={!callStartedAt} aria-label={muted?'Unmute microphone':'Mute microphone'} aria-pressed={muted} onClick={toggleMute}><span>{muted?<MicOff size={23}/>:<Mic size={23}/>}</span>{muted?'Unmute':'Mute'}</button>
@@ -172,6 +174,7 @@ function App({session,onSignOut}:{session:Session;onSignOut:()=>Promise<void>}) 
                 </div>
                 <div className="phone-call-action">{callActive?<button type="button" className="phone-end" onClick={endVoice}><span><PhoneOff size={29}/></span>End conversation</button>:<button type="button" className="phone-answer" disabled={!voice.enabled} onClick={startVoice}><span><Phone size={29}/></span>Talk to Saath</button>}</div>
                 <p className="phone-connection-note">{voice.enabled?'Voice call in this browser': 'Browser calling is not connected. Your family can arrange a phone check-in from Children view.'}</p>
+                </>}
                 <div className="phone-home-indicator" aria-hidden="true"/>
               </div>
             </section>

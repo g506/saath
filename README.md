@@ -42,6 +42,8 @@ New accounts start with their own care profile and no sample medicines. In Child
 
 See [phone check-in setup](docs/phone-checkins.md) for Twilio connection, credentials and scheduling behavior, and [browser voice setup](docs/voice.md) for the parent companion. Browser microphone access requires HTTPS or localhost.
 
+In the demo account’s Parent view, **Talk to Saath** plays a bundled 40-second Hindi conversation with Play/Pause, Replay and Stop controls. It asks about BP medicine and an evening walk, then reminds the parent to measure BP before bed if included in their care plan. Both sides are scripted, with Hindi audio generated offline using the installed Lekha voice; the demo needs no API keys or microphone and saves no sample answers to care records. The transcript is available under “Read the demo script.”
+
 ## Develop without Docker
 
 Use Python 3.12/3.13 and Node 22+.

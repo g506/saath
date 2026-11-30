@@ -19,7 +19,8 @@ test('one page switches between children and parent views without other navigati
   await expect(page.getByRole('button',{name:'Talk to Saath',exact:true})).toBeVisible();
   const phone=page.getByRole('region',{name:'Saath call screen',exact:true});
   await expect(phone.getByRole('heading',{name:'Saath',exact:true})).toBeVisible();
-  await expect(phone.getByRole('button',{name:'Mute microphone',exact:true})).toBeDisabled();
+  await expect(phone.getByRole('button',{name:'Talk to Saath',exact:true})).toBeEnabled();
+  await expect(phone.getByText(/Prerecorded demo · both voices/)).toBeVisible();
   await expect(phone.getByLabel('Call duration',{exact:true})).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
   await page.screenshot({path:testInfo.outputPath('parent-desktop.png'),fullPage:true});
@@ -41,6 +42,7 @@ test('one page switches between children and parent views without other navigati
 
 
 test('phone screen cancels a connecting call without starting the provider',async({page})=>{
+ await page.route('**/api/context',async route=>{const response=await route.fetch();const data=await response.json();data.profile.is_demo=false;await route.fulfill({response,json:data});});
  let requests=0,pending:any=null,providerRequests=0;
  const config={enabled:true,public_key:'test-key',assistant_id:'test-assistant',binding_nonce:'test-nonce'};
  await page.route('**/api/voice/config',async route=>{requests++;if(requests===1)await route.fulfill({json:config});else pending=route;});
@@ -58,4 +60,34 @@ test('phone screen cancels a connecting call without starting the provider',asyn
  await expect(phone.getByRole('button',{name:'Talk to Saath',exact:true})).toBeEnabled();
  await expect(phone.getByLabel('Call duration',{exact:true})).toHaveCount(0);
  expect(providerRequests).toBe(0);
+});
+
+test('demo call plays recorded Hindi, pauses, replays and stops when switching views',async({page})=>{
+ let writes=0,providerRequests=0;
+ page.on('request',request=>{if(request.method()==='POST'&&/\/api\/(voice|checkin|observations)/.test(request.url()))writes++;if(request.url().includes('api.vapi.ai'))providerRequests++;});
+ await page.goto('/parent');
+ await page.getByRole('button',{name:'Sign in to demo',exact:true}).click();
+ const phone=page.getByRole('region',{name:'Saath call screen',exact:true});
+ await phone.getByRole('button',{name:'Talk to Saath',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Playing demo conversation…');
+ await expect.poll(()=>phone.locator('audio').evaluate((audio:HTMLAudioElement)=>audio.currentTime)).toBeGreaterThan(0.1);
+ await phone.getByRole('button',{name:'Pause',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Demo paused');
+ const paused=await phone.locator('audio').evaluate((audio:HTMLAudioElement)=>audio.currentTime);
+ await phone.getByRole('button',{name:'Play',exact:true}).click();
+ await expect.poll(()=>phone.locator('audio').evaluate((audio:HTMLAudioElement)=>audio.currentTime)).toBeGreaterThan(paused);
+ await phone.getByRole('button',{name:'Replay',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Playing demo conversation…');
+ await phone.locator('audio').evaluate((audio:HTMLAudioElement)=>{audio.currentTime=audio.duration-0.1;});
+ await expect(phone.getByRole('status')).toHaveText('Demo complete');
+ await phone.getByRole('button',{name:'Play',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Playing demo conversation…');
+ await page.getByRole('group',{name:'App view',exact:true}).getByRole('button',{name:'Children',exact:true}).click();
+ await expect.poll(()=>page.locator('audio').evaluate((audio:HTMLAudioElement)=>audio.paused)).toBe(true);
+ await page.getByRole('group',{name:'App view',exact:true}).getByRole('button',{name:'Parent',exact:true}).click();
+ await expect(phone.getByRole('button',{name:'Talk to Saath',exact:true})).toBeVisible();
+ await phone.getByRole('button',{name:'Talk to Saath',exact:true}).click();
+ await phone.getByRole('button',{name:'Stop',exact:true}).click();
+ await expect(phone.getByRole('status')).toHaveText('Ready to play the demo');
+ expect(writes).toBe(0);expect(providerRequests).toBe(0);
 });
