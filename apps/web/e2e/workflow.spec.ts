@@ -11,7 +11,7 @@ test('one page switches between children and parent views without other navigati
   await expect(page.getByRole('button',{name:'Today',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Parent phone check-ins',exact:true})).toBeVisible();
   await page.screenshot({path:testInfo.outputPath('children-desktop.png'),fullPage:true});
-  await page.getByLabel('Parent’s phone number',{exact:true}).fill('+919876543210');
+  await page.getByLabel('Parent’s phone number',{exact:true}).fill('9876543210');
   await toggle.getByRole('button',{name:'Parent',exact:true}).click();
   await expect(page.getByTestId('parent-view')).toBeVisible();
   expect(await page.evaluate(()=>window.scrollY)).toBe(0);
@@ -20,7 +20,7 @@ test('one page switches between children and parent views without other navigati
   await expect(page).toHaveURL(/\/$/);
   await page.screenshot({path:testInfo.outputPath('parent-desktop.png'),fullPage:true});
   await toggle.getByRole('button',{name:'Children',exact:true}).click();
-  await expect(page.getByLabel('Parent’s phone number',{exact:true})).toHaveValue('+919876543210');
+  await expect(page.getByLabel('Parent’s phone number',{exact:true})).toHaveValue('9876543210');
   await toggle.getByRole('button',{name:'Parent',exact:true}).click();
   await page.reload();
   await expect(page.getByTestId('parent-view')).toBeVisible();

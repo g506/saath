@@ -4,7 +4,7 @@ The signed-in family account can configure automated Hindi/Hinglish or English p
 
 ## What the child configures
 
-- Parent phone number in E.164 format, including country code.
+- Country code defaults to India (+91); the only other choices are USA (+1), Australia (+61), and Dubai / UAE (+971). Enter the national phone number beside it; Saath saves the combined international number.
 - Parent timezone, days of the week, and up to four daily call times.
 - Whether to ask for blood pressure, blood sugar, and the daily walk.
 - Blood sugar unit (`mg/dL` or `mmol/L`) and fasting/after-meal/random context.

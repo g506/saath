@@ -6,6 +6,21 @@ async function api(path:string,body?:Row){
  const response=await fetch('/api/checkin-calls'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json();if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Could not complete this action.');return data;
 }
+const phoneCountries=[{code:'+91',label:'India (+91)'},{code:'+1',label:'USA (+1)'},{code:'+61',label:'Australia (+61)'},{code:'+971',label:'Dubai / UAE (+971)'}];
+function PhoneNumber({value,onChange}:{value:string;onChange:(value:string)=>void}){
+ const [code,setCode]=useState(()=>phoneCountries.find(c=>value.startsWith(c.code))?.code||'+91');
+ const national=value.startsWith(code)?value.slice(code.length):value;
+ function enter(raw:string){
+  if(raw.trim().startsWith('+')){
+   const country=phoneCountries.find(c=>raw.trim().startsWith(c.code));
+   if(country){setCode(country.code);onChange(country.code+raw.trim().slice(country.code.length).replace(/\D/g,''));return;}
+   // Keep an unsupported international paste visible and invalid until corrected.
+   onChange(raw.trim());return;
+  }
+  const digits=raw.replace(/\D/g,'');onChange(digits?code+digits:'');
+ }
+ return <div className="phone-number-fields"><label>Country code<select value={code} onChange={e=>{const next=e.target.value;setCode(next);onChange(national?next+national.replace(/\D/g,''):'');}}>{phoneCountries.map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label><label>Parent’s phone number<input type="tel" inputMode="tel" autoComplete="tel-national" value={national} pattern="[0-9]+" maxLength={16} placeholder="Phone number" onChange={e=>enter(e.target.value)}/></label></div>;
+}
 function answerText(a:Row){if(a.status==='measured')return a.systolic!==undefined?`${a.systolic} / ${a.diastolic} mmHg`:`${a.value} ${a.unit} · ${String(a.reading_context).replaceAll('_',' ')}`;return String(a.status).replaceAll('_',' ')+(a.minutes?` · ${a.minutes} minutes`:'')+(a.note?` · ${a.note}`:'');}
 export function CallCheckins({medicines,careDetails,onPlanChange}:{medicines:Row[];careDetails?:React.ReactNode;onPlanChange?:(plan:Row)=>void}){
  const [plan,setPlan]=useState<Row|null>(null),[config,setConfig]=useState<Row|null>(null),[calls,setCalls]=useState<Row[]>([]);
@@ -25,7 +40,7 @@ export function CallCheckins({medicines,careDetails,onPlanChange}:{medicines:Row
  {!ready&&<div className="callout">{plan.is_demo?'This is the shared dummy profile. You can preview questions here; live calls require your own account.':'Phone calling is not connected yet. Save your plan paused and preview the questions. Connect Vapi and your imported Twilio number to enable live calls.'}</div>}
  {careDetails}
  <div className="calls-grid"><form className="call-plan-card" onSubmit={save}><div className="section-title"><h3><Phone size={18}/> Parent & schedule</h3></div>
- <label>Parent’s phone number<input type="tel" value={config.phone_number} placeholder="+91…" onChange={e=>change('phone_number',e.target.value)}/></label>
+ <PhoneNumber value={config.phone_number} onChange={value=>change('phone_number',value)}/>
  <div className="form-grid"><label>Parent timezone<input value={config.timezone} placeholder="Asia/Kolkata" onChange={e=>change('timezone',e.target.value)}/></label><label>Spoken language<select value={config.language} onChange={e=>change('language',e.target.value)}><option>Hindi / Hinglish</option><option>English</option></select></label></div>
  <fieldset><legend>Call times in the parent’s timezone</legend>{config.call_times.map((clock:string,i:number)=><div className="time-entry" key={i}><input type="time" required aria-label={`Call time ${i+1}`} value={clock} onChange={e=>change('call_times',config.call_times.map((t:string,j:number)=>j===i?e.target.value:t))}/><button type="button" className="icon-button" aria-label={`Remove call time ${i+1}`} disabled={config.call_times.length===1} onClick={()=>change('call_times',config.call_times.filter((_:string,j:number)=>i!==j))}><Trash2 size={17}/></button></div>)}<button type="button" className="text-button" disabled={config.call_times.length>=4} onClick={()=>change('call_times',[...config.call_times,'20:00'])}><Plus size={15}/>Add call time</button></fieldset>
  <div className="day-options">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i)=><label key={day}><input type="checkbox" checked={config.days.includes(i)} onChange={e=>change('days',e.target.checked?[...config.days,i]:config.days.filter((v:number)=>v!==i))}/>{day}</label>)}</div>

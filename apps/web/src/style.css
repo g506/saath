@@ -76,3 +76,7 @@
   .monthly-calendar .day-summary{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #e7ecdf;padding:18px 0 0;margin-top:20px}
   .monthly-calendar .calendar-footer{grid-row:4}
 }
+
+.phone-number-fields{display:grid;grid-template-columns:minmax(150px,.85fr) minmax(0,1.5fr);gap:12px}
+.phone-number-fields>label{min-width:0}
+@media(max-width:480px){.phone-number-fields{grid-template-columns:1fr}}
