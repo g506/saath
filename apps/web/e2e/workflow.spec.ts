@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+
+test('correct one refill draft, obtain family approval, record pharmacy delivery', async ({ page, browser }, testInfo) => {
+  await page.goto('/parent');
+  await expect(page.getByRole('heading', { name: /Namaste/ })).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Tablets remaining' }).fill('2');
+  await page.getByRole('button', { name: 'Prepare refill', exact: true }).click();
+  await expect(page.getByText('2 tablets remain.')).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Tablets remaining' }).fill('3');
+  await page.getByRole('button', { name: 'Update this draft' }).click();
+  await expect(page.getByText('3 tablets remain.')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm & send for approval' }).click();
+  await expect(page.getByText('Needs your approval', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Share this demo session' }).click();
+  const familyInvite = await page.getByRole('textbox', { name: 'family invite link', exact: true }).inputValue();
+  const merchantInvite = await page.getByRole('textbox', { name: 'merchant invite link', exact: true }).inputValue();
+  // Separate contexts share no cookies or local storage, like separate devices.
+  const familyContext = await browser.newContext();
+  const merchantContext = await browser.newContext();
+  const family = await familyContext.newPage();
+  await family.goto(familyInvite);
+  await expect(family.getByRole('button', { name: /^Approve ₹/ })).toBeVisible();
+  await expect(family).toHaveURL(/\/family$/);
+  await family.screenshot({path: testInfo.outputPath('family-desktop.png'), fullPage:true});
+  await family.getByRole('button', { name: /^Approve ₹/ }).click();
+  await expect(family.getByText('Request approved. Pharmacy confirmation is pending.')).toBeVisible();
+  const merchant = await merchantContext.newPage();
+  await merchant.goto(merchantInvite);
+  const eta = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const deviceTime = new Date(eta.getTime() - eta.getTimezoneOffset() * 60 * 1000).toISOString().slice(0, 16);
+  await merchant.getByLabel('Delivery estimate (your device time)').fill(deviceTime);
+  await merchant.getByRole('button', { name: 'Accept request' }).click();
+  await expect(merchant.getByText('Pharmacy confirmed', { exact: true })).toBeVisible();
+  await merchant.getByRole('button', { name: 'Record simulated delivery' }).click();
+  await page.reload();
+  await expect(page.getByText('Delivered', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('3 tablets remaining', { exact: false })).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('parent-desktop.png'),fullPage:true});
+  await family.setViewportSize({width:390,height:844});
+  await family.screenshot({path:testInfo.outputPath('family-mobile.png'),fullPage:true});
+  await familyContext.close();
+  await merchantContext.close();
+});

@@ -1,0 +1,19 @@
+# Verification · 30 November 2026
+
+- Python 3.13 local: 14 backend and Vapi adapter integration tests passed using isolated SQLite databases.
+- Docker Python 3.12 + PostgreSQL 16: the same 14 tests passed against PostgreSQL. Alembic applied initial schema successfully during app startup.
+- React TypeScript check and Vite production build passed.
+- Installed Chrome: deterministic Playwright refill journey passed using separate parent, family, and merchant browser profiles, sharing only the role-specific invitation links. It corrects two tablets to three in one draft, submits, approves, accepts with ETA, records simulated delivery, and reloads the parent page to verify persistence.
+- Desktop family and parent screenshots and a 390px mobile screenshot inspected. Mobile decoration overlap and delivered-status presentation corrected; final production build passed.
+- Docker Compose application built and started with PostgreSQL. Health endpoint verifies a database connection.
+
+Run the browser check against a running app:
+
+```sh
+cd apps/web
+SAATH_TEST_URL=http://127.0.0.1:8000 npm run test:e2e
+```
+
+The test uses an installed Google Chrome. Screenshots are written to ignored `apps/web/test-results/`.
+
+Vapi unit/integration checks cover scoped JWT claims, role restrictions, webhook authentication, provider-verified call binding, session isolation, shared business services, repeated webhook preparation, and rejected unauthorized tools. A further regression verifies that approved medicine, quantity, and quote cannot be changed under an old approval; replacement purchase details start an unapproved draft. They mock provider call lookup; they do not establish live recognition, spoken Hindi quality, microphone behavior, or end-to-end provider authentication. Those checks require configured credentials and a real browser conversation using the evaluation in `docs/voice.md`.

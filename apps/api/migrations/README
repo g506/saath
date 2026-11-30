@@ -1,0 +1,6 @@
+Run `alembic upgrade head` before starting production workers. On a fresh local
+checkout FastAPI startup also creates missing tables for convenience. Future
+schema changes must use versioned Alembic revisions; create_all does not alter
+existing tables. The initial prototype stores session domain records in a JSON
+aggregate, locked in one transaction for each mutation. PostgreSQL is the primary
+runtime. SQLite is offered for developer tests only.

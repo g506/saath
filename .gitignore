@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tsbuildinfo
+*.db
+*.sqlite*
+node_modules/
+apps/web/dist/
+.DS_Store
+.railway/
+playwright-report/
+test-results/

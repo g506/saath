@@ -1,0 +1,212 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_parent_context",
+      "description": "Read authorized profile, saved medicines, local date and all open requests",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "prepare_checkin_report",
+      "description": "Prepare one medicine/date/dose report; read back before confirming",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "medicine_id": {
+            "type": "string",
+            "description": "Saved medicine id"
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD in parent timezone"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "evening"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "missed",
+              "unsure"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason if supplied"
+          }
+        },
+        "required": [
+          "medicine_id",
+          "date",
+          "period",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "confirm_checkin_report",
+      "description": "Save a report only after explicit confirmation of exact draft version",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "description": "Prepared report id"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Exact latest draft version read back and explicitly confirmed"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Stable unique key reused on retry of this confirmed action"
+          }
+        },
+        "required": [
+          "report_id",
+          "version",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "prepare_refill_request",
+      "description": "Create/update same refill draft and obtain fixed demo catalogue quote",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "medicine_id": {
+            "type": "string",
+            "description": "Saved medicine id"
+          },
+          "remaining_tablets": {
+            "type": "integer",
+            "description": "Remaining tablets, distinct from requested packs"
+          },
+          "requested_packs": {
+            "type": "integer",
+            "description": "Number of packs requested"
+          },
+          "draft_id": {
+            "type": "string",
+            "description": "Existing draft id when correcting"
+          }
+        },
+        "required": [
+          "medicine_id",
+          "remaining_tablets",
+          "requested_packs"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_refill_request",
+      "description": "Submit exact parent-confirmed draft version for family approval; returns immediately",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "description": "Prepared refill id"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Exact latest draft version read back and explicitly confirmed"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Stable unique key reused on retry of this confirmed action"
+          }
+        },
+        "required": [
+          "request_id",
+          "version",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_request_status",
+      "description": "Read current backend request status, family response or pharmacy ETA",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "description": "Request id from authorized context"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "request_family_callback",
+      "description": "Create callback only after read-back and explicit parent confirmation",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "description": "Intended linked family member"
+          },
+          "requested_time": {
+            "type": "string",
+            "description": "ISO 8601 timestamp with timezone offset"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "description": "Stable unique key reused on retries"
+          }
+        },
+        "required": [
+          "recipient",
+          "requested_time",
+          "confirmed",
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]
