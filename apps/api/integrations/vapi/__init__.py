@@ -154,6 +154,10 @@ async def webhook(body: dict, authorization: str = Header(default='')):
     message = body.get('message', {})
     if not isinstance(message, dict):
         raise HTTPException(422, 'Invalid event')
+    from ...checkin_calls import handle_webhook
+    outbound = await asyncio.to_thread(handle_webhook, message)
+    if outbound is not None:
+        return outbound
     if message.get('type') != 'tool-calls':
         return {'received': True}
     call_id = (message.get('call') or {}).get('id')

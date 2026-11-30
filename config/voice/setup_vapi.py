@@ -42,20 +42,22 @@ def request(method, path, body=None):
     except (urllib.error.URLError, TimeoutError):
         raise SystemExit('Could not reach Vapi. No credentials were printed.')
 
-def validate(assistant):
-    expected_names = {tool['function']['name'] for tool in json.loads((ROOT/'config/voice/tools.json').read_text())}
+def validate(assistant, kind='browser'):
+    checkin = kind == 'checkin'
+    generated = json.loads(subprocess.check_output([sys.executable, str(ROOT/'config/voice/build_checkin_assistant.py')], env=os.environ)) if checkin else None
+    expected_tools = [tool for tool in generated['model']['tools'] if tool['type']=='function'] if checkin else json.loads((ROOT/'config/voice/tools.json').read_text())
+    expected_names = {tool['function']['name'] for tool in expected_tools}
     model = assistant.get('model') or {}
     tools = model.get('tools') or []
-    expected_tools = json.loads((ROOT/'config/voice/tools.json').read_text())
     actual_functions = {tool.get('function', {}).get('name'): tool.get('function') for tool in tools}
     actual_names = {(tool.get('function') or {}).get('name') for tool in tools}
     server = assistant.get('server') or {}
     origin = os.environ.get('APP_ORIGIN', '').rstrip('/')
     credential = os.environ.get('VAPI_CREDENTIAL_ID')
     checks = {
-        'seven expected inline function tools': expected_names.issubset(actual_names),
+        'expected inline function tools': expected_names.issubset(actual_names),
         'versioned function parameter schemas': all(actual_functions.get(tool['function']['name'], {}).get('parameters') == tool['function']['parameters'] for tool in expected_tools),
-        'versioned assistant instructions': any(msg.get('role') == 'system' and msg.get('content') == (ROOT/'config/voice/instructions.txt').read_text() for msg in model.get('messages', [])),
+        'versioned assistant instructions': any(msg.get('role') == 'system' and msg.get('content') == (ROOT/('config/voice/checkin-instructions.txt' if checkin else 'config/voice/instructions.txt')).read_text() for msg in model.get('messages', [])),
         'saved HTTPS webhook URL': origin.startswith('https://') and server.get('url') == origin + '/api/voice/webhook',
         'saved server credential reference': bool(credential) and server.get('credentialId') == credential,
         'multilingual transcription': (assistant.get('transcriber') or {}).get('language') == 'multi',
@@ -72,11 +74,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--create-assistant', action='store_true', help='Create a new saved assistant from versioned config')
     mode.add_argument('--update-assistant', action='store_true', help='Update the configured saved assistant from versioned config')
+    parser.add_argument('--kind', choices=['browser','checkin'], default='browser', help='Select the browser companion or outbound check-in assistant')
     args = parser.parse_args()
     load_env()
     if not os.environ.get('VAPI_PRIVATE_API_KEY'):
         raise SystemExit('Set server-only VAPI_PRIVATE_API_KEY in .env before running this command.')
-    assistant_id = os.environ.get('VAPI_ASSISTANT_ID')
+    id_env = 'VAPI_CHECKIN_ASSISTANT_ID' if args.kind=='checkin' else 'VAPI_ASSISTANT_ID'
+    assistant_id = os.environ.get(id_env)
     if args.create_assistant or args.update_assistant:
         required = ['APP_ORIGIN','VAPI_CREDENTIAL_ID','VAPI_VOICE_ID']
         if not all(os.environ.get(key) for key in required):
@@ -84,23 +88,23 @@ def main():
         if not os.environ['APP_ORIGIN'].startswith('https://'):
             raise SystemExit('APP_ORIGIN must use HTTPS for the saved webhook.')
         if args.create_assistant and assistant_id:
-            raise SystemExit('VAPI_ASSISTANT_ID already exists. Use default validation or explicit --update-assistant.')
+            raise SystemExit(id_env+' already exists. Use default validation or explicit --update-assistant.')
         if args.update_assistant and not assistant_id:
-            raise SystemExit('--update-assistant requires VAPI_ASSISTANT_ID.')
-        config = json.loads(subprocess.check_output([sys.executable, str(ROOT/'config/voice/build_assistant.py')], env=os.environ))
+            raise SystemExit('--update-assistant requires '+id_env+'.')
+        config = json.loads(subprocess.check_output([sys.executable, str(ROOT/('config/voice/build_checkin_assistant.py' if args.kind=='checkin' else 'config/voice/build_assistant.py'))], env=os.environ))
         assistant = request('POST' if args.create_assistant else 'PATCH', '/assistant' + ('' if args.create_assistant else '/' + assistant_id), config)
         assistant_id = assistant['id']
         print('Saved assistant id: ' + assistant_id)
-        print('Set VAPI_ASSISTANT_ID to this value in your server environment.')
+        print('Set '+id_env+' to this value in your server environment.')
     if not assistant_id:
-        raise SystemExit('Set VAPI_ASSISTANT_ID to inspect an existing saved assistant, or use explicit --create-assistant.')
+        raise SystemExit('Set '+id_env+' to inspect an existing saved assistant, or use explicit --create-assistant.')
     # UUID validation prevents paths supplied through configuration from changing endpoint.
     from uuid import UUID
     try:
         UUID(assistant_id)
     except ValueError:
-        raise SystemExit('VAPI_ASSISTANT_ID must be a UUID.')
-    validate(request('GET', '/assistant/' + assistant_id))
+        raise SystemExit(id_env+' must be a UUID.')
+    validate(request('GET', '/assistant/' + assistant_id), args.kind)
 
 if __name__ == '__main__':
     main()

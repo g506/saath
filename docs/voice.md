@@ -37,3 +37,7 @@ Implementation checked against official [Web SDK](https://docs.vapi.ai/quickstar
 After populating `.env`, `python config/voice/setup_vapi.py` performs read-only inspection of the configured saved assistant. It reports only configuration checks; private credentials and returned provider error bodies are withheld. The script needs no extra dependencies.
 
 With `VAPI_CREDENTIAL_ID`, `VAPI_VOICE_ID` and HTTPS `APP_ORIGIN` configured, explicitly run `python config/voice/setup_vapi.py --create-assistant` to create the saved assistant from the versioned prompt and schemas, then copy the returned assistant ID into `.env`. It refuses to create a duplicate when `VAPI_ASSISTANT_ID` already exists. To deliberately replace that assistant's configuration with the versioned configuration, use `--update-assistant`. Create the Bearer credential in the dashboard first; the script does not create credentials. Default inspection never changes provider configuration.
+
+## Outbound phone check-ins
+
+The browser companion and scheduled phone caller use separate saved assistants. See [parent phone check-ins](phone-checkins.md) for the Twilio import, `VAPI_PHONE_NUMBER_ID`, `VAPI_CHECKIN_ASSISTANT_ID`, family configuration and confirmed readings. `setup_vapi.py --kind checkin` manages the outbound assistant.

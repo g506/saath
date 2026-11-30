@@ -59,6 +59,10 @@ def context(actor):
             error('Session not found.', 404)
         state = copy.deepcopy(row.state)
         state.pop('_idempotency', None)
+        if actor.role == 'merchant':
+            # Pharmacy access never includes the parent's health or callback reports.
+            for key in ('observations', 'checkins', 'callbacks', 'stock_observations'):
+                state[key] = []
         state['local_date'] = datetime.now(ZoneInfo(state['profile']['timezone'])).date().isoformat()
         return state
 

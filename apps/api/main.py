@@ -3,21 +3,32 @@ from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 import os
+import asyncio
+from contextlib import suppress
 from fastapi.responses import FileResponse
 from apps.api.db import init_db, SessionLocal
 from sqlalchemy import text
 from apps.api.auth import get_actor
 from apps.api.services import context, execute
 from apps.api.accounts import router as account_router, seed_demo, require_account, invitations
+from apps.api.checkin_calls import router as checkin_router, scheduler_loop
 
 @asynccontextmanager
 async def lifespan(app):
     init_db()
     seed_demo()
-    yield
+    task = asyncio.create_task(scheduler_loop()) if os.getenv('IVR_SCHEDULER_ENABLED','true').lower()=='true' else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 app = FastAPI(title='Saath API', version='0.2.0', lifespan=lifespan)
 app.include_router(account_router)
+app.include_router(checkin_router)
 
 @app.middleware('http')
 async def protect_browser_mutations(request: Request, call_next):

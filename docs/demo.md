@@ -23,4 +23,4 @@ Also test pauses, interruptions, an ambiguous medicine, denied microphone access
 
 ## Boundaries
 
-Catalogue quotes are sample prices. The pharmacy console simulates fulfilment. Callback requests appear inside Saath only. There is no WhatsApp delivery or outbound calling. A live Vapi conversation is browser voice, not a phone call. No generated voice conversation or transcript is substituted when credentials or microphone access are unavailable.
+Catalogue quotes are sample prices. The pharmacy console simulates fulfilment. Callback requests appear inside Saath only. There is no WhatsApp delivery or outbound calling. The parent companion uses browser voice. The separate Calls tab supports outbound phone check-ins when configured; see [phone check-ins](phone-checkins.md). No generated voice conversation or transcript is substituted when credentials or microphone access are unavailable.

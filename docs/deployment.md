@@ -21,3 +21,7 @@ The app's SQLite default is for local development only. Always supply PostgreSQL
 Visitors sign in or create a persistent username/password account. Each account owns a separate care profile. The seeded shared dummy account is `testuer` / `tesuser`. Account owners can create parent, family, and pharmacy invitation links that expire after seven days. Sharing a link grants access to that profile in the named role; keep these links private. The pharmacy role represents simulated fulfilment. This prototype has no email verification or password recovery, prescription upload, real fulfilment, or outbound messages.
 
 Database schema changes are managed with Alembic. See the repository migration configuration and backend startup for the initial schema strategy. Back up persistent data before changing schemas. Demo reset is scoped to the calling family's session.
+
+## Scheduled outbound calls
+
+See [phone check-ins](phone-checkins.md) for the imported Twilio number and saved outbound assistant. The app runs a durable scheduler with `IVR_SCHEDULER_ENABLED=true`; keep Railway application sleeping disabled. Every account’s call plan is paused until that family explicitly saves an enabled plan. PostgreSQL coordinates scheduled slots across replicas. The shared dummy account cannot make live calls.

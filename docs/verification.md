@@ -23,3 +23,9 @@ Vapi unit/integration checks cover scoped JWT claims, role restrictions, webhook
 - 21 backend tests pass on SQLite and PostgreSQL, including account isolation, demo account credentials and password hashing, persistent sessions, logout revocation, role restrictions, invitation expiry, cross-origin rejection, login throttling, and Secure cookies on HTTPS.
 - Two Chrome tests pass: wrong-password rejection and dummy-account login/reload/logout, plus new-account registration, saved medicine setup, and the parent/family/pharmacy refill journey across separate browser profiles.
 - Desktop and mobile sign-in screenshots inspected.
+
+## Scheduled parent check-ins
+
+- 32 backend tests pass on SQLite and PostgreSQL. New cases cover plan ownership/versioning, connection and dummy-account gates, confirmed/corrected readings, sugar units and actual reading context, preview isolation, parent identity/agreement, duplicate dispatch, no-answer, unknown provider outcomes, date/time medicine reports, early provider-verified binding and paused plans.
+- The phone check-in browser scenario registers a family, saves a prescribed medicine and its times, configures call questions, previews BP correction, sugar not measured, a taken dose and walk duration, and reloads persisted results. A second preview starts without carrying answers from the previous preview.
+- Live Twilio/Vapi calls are not yet verified: the imported caller number, saved check-in assistant, private key and organization ID must be configured first. Tests mock the provider and do not dial.
