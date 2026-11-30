@@ -1,4 +1,6 @@
-<img src="apps/web/public/brand/saath-logo.svg" alt="Saath" width="240"/>
+<p align="center">
+  <img src="apps/web/public/brand/saath-logo.svg" alt="Saath" width="240"/>
+</p>
 
 # Saath · साथ
 
