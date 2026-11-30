@@ -12,6 +12,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY apps/ ./apps/
 COPY config/ ./config/
+COPY deck/ ./deck/
 COPY alembic.ini ./
 COPY --from=web /build/apps/web/dist ./apps/web/dist
 RUN useradd --create-home saath && chown -R saath:saath /app

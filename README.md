@@ -2,6 +2,8 @@
 
 # Saath · साथ
 
+The pitch deck is public at [`/deck`](https://saath-app-production.up.railway.app/deck/), with no sign-in required. The [PDF version](https://saath-app-production.up.railway.app/deck/saath-pitch-deck.pdf) is available on the same site.
+
 A Hindi/Hinglish family check-in app with one page and a **Parent / Children** toggle at the top right. React + TypeScript + FastAPI + PostgreSQL, with Vapi browser voice and either Twilio + OpenAI or Vapi for outbound calls.
 
 **Parent view**

@@ -5,7 +5,8 @@ from fastapi.responses import JSONResponse
 import os
 import asyncio
 from contextlib import suppress
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from apps.api.db import init_db, SessionLocal
 from sqlalchemy import text
 from apps.api.auth import get_actor
@@ -103,6 +104,13 @@ except ModuleNotFoundError as exc:
         raise
 
 WEB_DIST = Path(__file__).resolve().parents[1] / 'web' / 'dist'
+DECK_DIR = Path(__file__).resolve().parents[2] / 'deck'
+
+@app.get('/deck', include_in_schema=False)
+def deck():
+    return RedirectResponse('/deck/')
+
+app.mount('/deck', StaticFiles(directory=DECK_DIR, html=True), name='deck')
 
 @app.get('/{path:path}', include_in_schema=False)
 def frontend(path: str):
