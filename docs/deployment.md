@@ -12,7 +12,7 @@ railway up
 
 Use a dedicated Saath project and add PostgreSQL. Set the application service's `DATABASE_URL` to `${{Postgres.DATABASE_URL}}` (use your database service's actual name). Set `APP_ORIGIN` to the generated HTTPS application origin, then configure the Vapi variables from `.env.example` only when enabling live voice.
 
-Generate an HTTPS domain for the application. Verify the exact deployment reaches `SUCCESS`, then check `/api/health` and the complete parent → family → pharmacy journey. An uploaded or queued deployment is not a successful deployment.
+Generate an HTTPS domain for the application. Verify the exact deployment reaches `SUCCESS`, then check `/api/health` and sign-in, the Parent / Children toggle, and the key-free questionnaire preview. An uploaded or queued deployment is not a successful deployment.
 
 The app's SQLite default is for local development only. Always supply PostgreSQL on Railway; container-local SQLite is not durable across deployments. Keep private provider keys server-side and webhook server credentials set on the saved Vapi tool configuration. Configure an assistant-scoped JWT and test the actual phone microphone on HTTPS.
 

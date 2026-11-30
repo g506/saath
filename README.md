@@ -16,9 +16,10 @@ Switch views without leaving the page. Unsaved call-plan edits stay in place whe
 ## Start with Docker
 
 ```sh
-cp .env.example .env
 docker compose up --build
 ```
+
+No `.env` file or provider keys are required. `docker-compose.yml` publishes the app on port **8000** and starts PostgreSQL automatically. For optional live voice, copy `.env.example` to `.env` and configure your own credentials.
 
 Open http://localhost:8000 and create an account, or use the shared dummy account:
 

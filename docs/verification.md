@@ -33,3 +33,12 @@ Vapi unit/integration checks cover scoped JWT claims, role restrictions, webhook
 ## Single-page interface
 
 The current browser suite checks account login/logout, call-plan configuration and previewed BP/sugar/medicine/walk answers, and the top-right Parent/Children toggle. The toggle stays on `/`, persists the selected view after reload, preserves unsaved call-plan edits and has no sidebar or section tabs. Desktop and mobile captures cover both views. Legacy refill/pharmacy browser screens were removed; their backend rules remain covered by the API tests.
+
+## Submission audit
+
+- GitHub repository `g506/saath` is public. Application/configuration Python, TypeScript, TSX and CSS total 1,840 lines across 24 files (excluding browser tests, dependencies and generated output). Git history records implementation commits on 30 November 2026; eligibility and authorship remain for the organizers to assess.
+- Root `docker-compose.yml` builds the application and publishes `8000:8000`. PostgreSQL starts automatically with a fresh volume and migrations.
+- A separate copy exported from Git was built and started with no `.env`, cleared provider environment variables, and a new database. `/api/health` returned `ok`; `/` served the built React application.
+- All three Chrome tests passed against that fresh instance: demo login/logout, account and questionnaire preview, and desktop/mobile Parent/Children switching. No phone calls were made.
+- Tracked `.env.example` contains blank provider credentials and a local database default. Live voice requires provider setup; key-free account/configuration/preview flows work without it.
+- No YouTube submission URL is recorded in the repository. Video visibility, duration (at most three minutes), and final submission remain unverified.
