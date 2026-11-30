@@ -109,4 +109,4 @@ def test_openai_uses_structured_extraction_without_storing_audio_or_responses(mo
     monkeypatch.setattr(tw.httpx,'post',post)
     assert tw.interpret('answer',{'kind':'bp'},'एक सौ बीस अस्सी')['systolic']==120
     assert captured['json']['store'] is False and captured['json']['text']['format']['strict'] is True
-    assert captured['timeout']==7
+    assert captured['timeout']==4
