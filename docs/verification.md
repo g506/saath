@@ -45,6 +45,6 @@ The current browser suite checks account login/logout, call-plan configuration a
 
 ## Care progress KPIs
 
-Children view has daily confirmed taken-dose and measured-reading totals, walk status, saved-check configuration, and a selectable 52-week activity calendar. Parent view has three larger daily progress cards. Calendar dates use the saved plan timezone. Corrections replace prior reports for the same dose/reading; unconfirmed answers, not-measured readings and questionnaire previews do not add activity. Missing reports remain unconfirmed; current configuration is not used to infer historical adherence.
+Children view has daily confirmed taken-dose and measured-reading totals, walk status, saved-check configuration, and a selectable activity calendar for the last 30 days. Parent view has three larger daily progress cards. Calendar dates use the saved plan timezone. Corrections replace prior reports for the same dose/reading; unconfirmed answers, not-measured readings and questionnaire previews do not add activity. Missing reports remain unconfirmed; current configuration is not used to infer historical adherence.
 
 The four-test Chrome suite checks latest-answer corrections, unconfirmed-dose exclusion, saved-plan KPI updates, selectable historical readings, shared Parent/Children totals, preview isolation and mobile overflow.

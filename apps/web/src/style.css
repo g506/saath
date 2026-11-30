@@ -58,3 +58,21 @@
   .single-app .view-toggle button{padding:10px}
   .single-header-actions{gap:4px}
 }
+
+/* One month of activity, with complete week alignment and no older dates. */
+.monthly-calendar{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0 28px}
+.monthly-calendar>.progress-title{grid-column:1/-1}
+.monthly-calendar .calendar-scroll{grid-column:1;grid-row:2;overflow:visible}
+.monthly-calendar .calendar-months{grid-template-columns:repeat(var(--calendar-weeks),26px);gap:6px;min-width:0}
+.monthly-calendar .calendar-body{min-width:0}
+.monthly-calendar .calendar-cells{grid-template-columns:repeat(var(--calendar-weeks),26px);grid-template-rows:repeat(7,26px);gap:6px;width:auto}
+.monthly-calendar .calendar-weekdays{gap:6px}
+.monthly-calendar .calendar-day{width:26px;height:26px}
+.monthly-calendar .day-summary{grid-column:2;grid-row:2;border-top:0;border-left:1px solid #e7ecdf;padding:0 0 0 28px}
+.monthly-calendar .calendar-footer{grid-column:1/-1;margin-bottom:0}
+@media(max-width:700px){
+  .monthly-calendar{grid-template-columns:minmax(0,1fr)}
+  .monthly-calendar .calendar-scroll{width:230px;max-width:100%}
+  .monthly-calendar .day-summary{grid-column:1;grid-row:3;border-left:0;border-top:1px solid #e7ecdf;padding:18px 0 0;margin-top:20px}
+  .monthly-calendar .calendar-footer{grid-row:4}
+}

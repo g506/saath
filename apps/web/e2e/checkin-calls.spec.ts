@@ -62,7 +62,7 @@ test('child saves call questions and previews confirmed readings without dialing
  const progress=page.getByRole('region',{name:'Family care progress'});
  await expect(progress.locator('.progress-card').nth(0).locator('strong')).toHaveText('0');
  await expect(progress.locator('.progress-card').nth(1).locator('strong')).toHaveText('0');
- await expect(progress.getByText('0 confirmed activities over the last 52 weeks',{exact:true})).toBeVisible();
+ await expect(progress.getByText('0 confirmed activities over the last 30 days',{exact:true})).toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:testInfo.outputPath('checkin-calls-mobile.png'),fullPage:true});
 });

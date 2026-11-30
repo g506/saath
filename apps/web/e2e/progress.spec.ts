@@ -7,7 +7,7 @@ test('care KPIs count confirmed latest reports and show a selectable activity ca
   const report=(id:string,medicine_id:string,status:string,confirmed=true,confirmed_at='2026-11-30T03:00:00Z')=>({id,medicine_id,medicine_name:'Saved medicine',date:'2026-11-30',dose_time:'08:00',status,confirmed,confirmed_at});
   const observation=(id:string,kind:string,answer:object,confirmed_at='2026-11-30T03:00:00Z',date='2026-11-30')=>({id,kind,answer,reported_for_date:date,confirmed_at,question:{reading_context:kind==='sugar'?'fasting':undefined}});
   data.checkins=[report('dose-old','medicine-1','taken',true,'2026-11-30T01:00:00Z'),report('dose-correction','medicine-1','missed'),report('dose-taken','medicine-2','taken'),report('dose-draft','medicine-3','taken',false)];
-  data.observations=[observation('bp-old','bp',{status:'measured',systolic:120,diastolic:80},'2026-11-30T01:00:00Z'),observation('bp-correction','bp',{status:'not_measured'}),observation('sugar','sugar',{status:'measured',value:98,unit:'mg/dL'}),observation('walk','walk',{status:'yes',minutes:20}),observation('yesterday','bp',{status:'measured',systolic:118,diastolic:78},'2026-11-29T03:00:00Z','2026-11-29')];
+  data.observations=[observation('bp-old','bp',{status:'measured',systolic:120,diastolic:80},'2026-11-30T01:00:00Z'),observation('bp-correction','bp',{status:'not_measured'}),observation('sugar','sugar',{status:'measured',value:98,unit:'mg/dL'}),observation('walk','walk',{status:'yes',minutes:20}),observation('outside-window','bp',{status:'measured',systolic:119,diastolic:79},'2026-10-31T03:00:00Z','2026-10-31'),observation('yesterday','bp',{status:'measured',systolic:118,diastolic:78},'2026-11-29T03:00:00Z','2026-11-29')];
   await route.fulfill({response,json:data});
  });
  await page.route('**/api/checkin-calls/plan',async route=>{
@@ -19,7 +19,10 @@ test('care KPIs count confirmed latest reports and show a selectable activity ca
  await expect(children.locator('.progress-card').nth(1).locator('strong')).toHaveText('1');
  await expect(children.locator('.progress-card').nth(2).locator('strong')).toHaveText('Yes');
  await expect(children.locator('.progress-card').nth(3).locator('strong')).toHaveText('4 / 4');
- await expect(children.getByText('4 confirmed activities over the last 52 weeks',{exact:true})).toBeVisible();
+ await expect(children.getByText('4 confirmed activities over the last 30 days',{exact:true})).toBeVisible();
+ await expect(children.locator('.calendar-day')).toHaveCount(30);
+ await expect(children.getByRole('button',{name:'1 Nov 2026: 0 confirmed activities',exact:true})).toBeVisible();
+ await expect(children.getByRole('button',{name:/31 Oct 2026:/})).toHaveCount(0);
  await expect(children.getByText('Saved plan · automatic calls paused',{exact:true})).toBeVisible();
  await expect(children.locator('.day-summary')).toContainText('BP: not measured');
  await children.getByRole('button',{name:'29 Nov 2026: 1 confirmed activities',exact:true}).click();
