@@ -1,13 +1,13 @@
 # Demonstrating Saath
 
-1. Open `/parent`. A new isolated fictional family session is created. Open the sharing controls and copy the family and pharmacy links to your second device. Treat these links as access credentials for this demo session.
+1. Open `/parent` and sign in with **testuer** / **tesuser** for the shared dummy profile, or create an account for an isolated care profile. New accounts need a saved medicine added from **Care profile** in `/family`. Open the sharing controls and copy the family and pharmacy links to your second device. Treat these links as access credentials for this demo session.
 2. In the key-free demo, choose a saved medicine, enter two tablets remaining and one strip, then prepare a refill. Correct remaining stock to three and prepare again. Confirm the read-back. There should be one submitted request for three remaining tablets and one requested pack.
 3. In `/family`, review the exact medicine, quantity and sample quote. Approve. The parent sees that pharmacy confirmation is pending; no delivery time is invented.
 4. In `/merchant`, accept the approved request and supply a delivery estimate. The console is explicitly simulated. The parent sees the saved estimate. Mark delivered only when demonstrating explicit simulated completion.
 5. Create another request, approve it, and mark it unavailable at the pharmacy. An unresolved issue remains visible for family review until explicitly resolved.
 6. Record today's morning dose and yesterday's evening dose as separate reports, confirming each read-back. Unreported doses stay unconfirmed.
 7. Request a callback at a specific local time and confirm it. Acknowledge or propose a new time in the family view. Passing the requested time does not complete it.
-8. Refresh every screen. Records remain in the database. Reset clears only this session; other demo visitors are unaffected.
+8. Refresh every screen. Records remain in the database. Demo reset clears the shared dummy profile for everyone using `testuer`; registered accounts are unaffected. Reset is unavailable for registered profiles.
 
 ## Live voice acceptance
 

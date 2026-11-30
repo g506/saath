@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from ...db import Base, SessionLocal
 from ... import services
+from ...auth import get_actor
 
 router = APIRouter(prefix='/api/voice', tags=['voice'])
 
@@ -32,10 +33,7 @@ class VoiceChallenge(Base):
     call_id: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True)
 
 
-def parent_actor(authorization: str = Header(default='')):
-    if not authorization.startswith('Bearer '):
-        raise HTTPException(401, 'Parent authorization required')
-    actor = services.authenticate(authorization[7:])
+def parent_actor(actor=Depends(get_actor)):
     if actor.role != 'parent':
         raise HTTPException(403, 'Parent role required')
     return actor

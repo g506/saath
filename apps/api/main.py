@@ -1,19 +1,35 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+import os
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict
 from apps.api.db import init_db, SessionLocal
 from sqlalchemy import text
 from apps.api.auth import get_actor
-from apps.api.services import create_session, context, execute
+from apps.api.services import context, execute
+from apps.api.accounts import router as account_router, seed_demo, require_account, invitations
 
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    seed_demo()
     yield
 
-app = FastAPI(title='Saath API', version='0.1.0', lifespan=lifespan)
+app = FastAPI(title='Saath API', version='0.2.0', lifespan=lifespan)
+app.include_router(account_router)
+
+@app.middleware('http')
+async def protect_browser_mutations(request: Request, call_next):
+    origin = request.headers.get('origin')
+    allowed = {str(request.base_url).rstrip('/'), os.getenv('APP_ORIGIN', '').rstrip('/')}
+    if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and origin and origin.rstrip('/') not in allowed:
+        return JSONResponse({'detail': 'Cross-origin action rejected.'}, status_code=403)
+    response = await call_next(request)
+    if request.url.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store'
+    return response
+
 
 @app.get('/api/health')
 def health():
@@ -22,8 +38,8 @@ def health():
     return {'status': 'ok'}
 
 @app.post('/api/sessions', status_code=201)
-def sessions():
-    return create_session()
+def sessions(account=Depends(require_account)):
+    return invitations(account)
 
 @app.get('/api/context')
 def get_context(actor=Depends(get_actor)):
@@ -49,6 +65,8 @@ def register_entity(path, operation):
         return execute(actor, operation, payload, entity_id)
     app.add_api_route('/api'+path, handler, methods=['POST'], name=operation)
 
+register('/profile', 'profile_update')
+register('/medicines', 'medicine_add')
 register('/refills/draft', 'refill_draft')
 register_entity('/refills/{entity_id}/submit', 'refill_submit')
 register_entity('/refills/{entity_id}/decision', 'refill_decision')

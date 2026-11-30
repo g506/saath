@@ -17,3 +17,9 @@ SAATH_TEST_URL=http://127.0.0.1:8000 npm run test:e2e
 The test uses an installed Google Chrome. Screenshots are written to ignored `apps/web/test-results/`.
 
 Vapi unit/integration checks cover scoped JWT claims, role restrictions, webhook authentication, provider-verified call binding, session isolation, shared business services, repeated webhook preparation, and rejected unauthorized tools. A further regression verifies that approved medicine, quantity, and quote cannot be changed under an old approval; replacement purchase details start an unapproved draft. They mock provider call lookup; they do not establish live recognition, spoken Hindi quality, microphone behavior, or end-to-end provider authentication. Those checks require configured credentials and a real browser conversation using the evaluation in `docs/voice.md`.
+
+## Account update
+
+- 21 backend tests pass on SQLite and PostgreSQL, including account isolation, demo account credentials and password hashing, persistent sessions, logout revocation, role restrictions, invitation expiry, cross-origin rejection, login throttling, and Secure cookies on HTTPS.
+- Two Chrome tests pass: wrong-password rejection and dummy-account login/reload/logout, plus new-account registration, saved medicine setup, and the parent/family/pharmacy refill journey across separate browser profiles.
+- Desktop and mobile sign-in screenshots inspected.

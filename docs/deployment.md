@@ -18,6 +18,6 @@ The app's SQLite default is for local development only. Always supply PostgreSQL
 
 ## Demo access
 
-Each new demo session receives separate parent, family, and pharmacy capability tokens. Sharing a role link grants access to that fictional family's records in that role. Keep links private. This prototype has no production account signup, identity verification, prescription upload, real fulfilment, or outbound messages.
+Visitors sign in or create a persistent username/password account. Each account owns a separate care profile. The seeded shared dummy account is `testuer` / `tesuser`. Account owners can create parent, family, and pharmacy invitation links that expire after seven days. Sharing a link grants access to that profile in the named role; keep these links private. The pharmacy role represents simulated fulfilment. This prototype has no email verification or password recovery, prescription upload, real fulfilment, or outbound messages.
 
 Database schema changes are managed with Alembic. See the repository migration configuration and backend startup for the initial schema strategy. Back up persistent data before changing schemas. Demo reset is scoped to the calling family's session.

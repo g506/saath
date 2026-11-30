@@ -1,6 +1,6 @@
 """One aggregate row per fictional care session; transitions lock it atomically."""
 import os
-from sqlalchemy import create_engine, String, JSON, ForeignKey
+from sqlalchemy import create_engine, String, JSON, ForeignKey, Integer
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 url = os.getenv('DATABASE_URL', 'sqlite:///./saath.db')
@@ -24,6 +24,7 @@ class Credential(Base):
     digest: Mapped[str] = mapped_column(String(64), primary_key=True)
     session_id: Mapped[str] = mapped_column(ForeignKey('care_sessions.id'))
     role: Mapped[str] = mapped_column(String(20))
+    expires_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 def init_db():
     Base.metadata.create_all(engine)

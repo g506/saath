@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import secrets
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
@@ -27,7 +28,7 @@ def uid(prefix):
     return prefix + '_' + secrets.token_hex(8)
 
 def initial_state():
-    return {'profile': {'name': 'Asha Sharma', 'family_name': 'Priya', 'timezone': 'Asia/Kolkata', 'language': 'Hindi / Hinglish'}, 'medicines': copy.deepcopy(MEDICINES), 'refills': [], 'checkins': [], 'callbacks': [], 'stock_observations': [], 'events': [], '_idempotency': {}}
+    return {'profile': {'name': 'Asha Sharma', 'family_name': 'Priya', 'timezone': 'Asia/Kolkata', 'language': 'Hindi / Hinglish', 'is_demo': True}, 'medicines': copy.deepcopy(MEDICINES), 'refills': [], 'checkins': [], 'callbacks': [], 'stock_observations': [], 'events': [], '_idempotency': {}}
 
 def error(message, status=409):
     raise HTTPException(status_code=status, detail=message)
@@ -47,7 +48,7 @@ def authenticate(token):
         error('A demo role token is required.', 401)
     with SessionLocal() as db:
         cred = db.get(Credential, hashlib.sha256(token.encode()).hexdigest())
-        if not cred:
+        if not cred or (cred.expires_at is not None and cred.expires_at <= int(time.time())):
             error('This invitation is invalid. Open a valid demo link.', 401)
         return Actor(cred.session_id, cred.role)
 
@@ -101,7 +102,7 @@ def timestamp(value):
     except (AttributeError, TypeError, ValueError):
         error('Use a complete date and time with timezone.', 422)
 
-ROLES = {'refill_draft':'parent','refill_submit':'parent','refill_decision':'family','refill_fulfil':'merchant','refill_resolve':'family','checkin_draft':'parent','checkin_confirm':'parent','callback_create':'parent','callback_respond':'family','reset':'family'}
+ROLES = {'profile_update':'family','medicine_add':'family','refill_draft':'parent','refill_submit':'parent','refill_decision':'family','refill_fulfil':'merchant','refill_resolve':'family','checkin_draft':'parent','checkin_confirm':'parent','callback_create':'parent','callback_respond':'family','reset':'family'}
 IDEMPOTENT = {'refill_submit','refill_decision','refill_fulfil','checkin_confirm','callback_create'}
 
 def execute(actor: Actor, operation: str, data: dict, entity_id=None):
@@ -133,7 +134,26 @@ def execute(actor: Actor, operation: str, data: dict, entity_id=None):
         return result
 
 def apply(state, actor, op, data, eid):
+    if op == 'profile_update':
+        state['profile'].update(name=require_text(data, 'name', 100), family_name=require_text(data, 'family_name', 100))
+        event(state, actor, 'Care profile updated', 'Parent and family names updated.')
+        return copy.deepcopy(state['profile'])
+    if op == 'medicine_add':
+        name, strength = require_text(data, 'name', 100), require_text(data, 'strength', 100)
+        label = require_text(data, 'label', 100)
+        period = data.get('period')
+        if period not in ('morning', 'evening'):
+            error('Choose the period from the existing prescribed schedule.', 422)
+        pack_size = integer(data, 'pack_size', 1, 1000)
+        price = integer(data, 'price', 0, 100000)
+        med = {'id': uid('med'), 'name': name, 'strength': strength, 'label': label,
+               'pack_size': pack_size, 'price': price, 'schedule': [period]}
+        state['medicines'].append(med)
+        event(state, actor, 'Saved medicine added', name + ' ' + strength)
+        return copy.deepcopy(med)
     if op == 'reset':
+        if not state['profile'].get('is_demo', True):
+            error('Reset is available only for the dummy demo profile.', 403)
         state.clear()
         state.update(initial_state())
         event(state, actor, 'Demo reset', 'Only this fictional family session was reset.')
@@ -241,7 +261,7 @@ def apply(state, actor, op, data, eid):
             error('Read back and confirm the callback details first.', 422)
         recipient = require_text(data, 'recipient', 100)
         if recipient.lower() != state['profile']['family_name'].lower():
-            error('Choose the linked family member Priya.', 422)
+            error('Choose the linked family member ' + state['profile']['family_name'] + '.', 422)
         requested_time = timestamp(data.get('requested_time'))
         item = {'id': uid('callback'), 'created_at': now(), 'recipient': recipient, 'requested_time': requested_time, 'status': 'requested', 'response': None}
         state['callbacks'].insert(0, item)

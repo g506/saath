@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from apps.api.main import app
+from apps.api.services import create_session
 from apps.api.integrations import vapi
 
 @pytest.fixture
@@ -14,7 +15,7 @@ def voice(monkeypatch):
     for key, value in {'VAPI_PRIVATE_API_KEY':'private-test-key','VAPI_ORG_ID':'org-test','VAPI_ASSISTANT_ID':'assistant-test','VAPI_SERVER_SECRET':'webhook-test-secret','APP_ORIGIN':'https://saath.example'}.items():
         monkeypatch.setenv(key,value)
     with TestClient(app) as client:
-        tokens=client.post('/api/sessions').json()['tokens']
+        tokens=create_session()['tokens']
         yield client, {r:{'Authorization':'Bearer '+t} for r,t in tokens.items()}
 
 def event(call_id,name='get_parent_context',arguments=None):
@@ -65,6 +66,6 @@ def test_provider_verified_nonce_binding_and_shared_service_tools(voice,monkeypa
 def test_provider_call_cannot_be_bound_by_another_session(voice,monkeypatch):
     client,roles=voice
     nonce=client.get('/api/voice/config',headers=roles['parent']).json()['binding_nonce']
-    other=client.post('/api/sessions').json()['tokens']['parent']
+    other=create_session()['tokens']['parent']
     monkeypatch.setattr(vapi,'fetch_call',lambda cid,*args:{'id':cid,'assistantId':'assistant-test','orgId':'org-test','type':'webCall','status':'in-progress','assistantOverrides':{'metadata':{'saath_binding_nonce':nonce}}})
     assert client.post('/api/voice/bind',headers={'Authorization':'Bearer '+other},json={'call_id':str(uuid4())}).status_code==403

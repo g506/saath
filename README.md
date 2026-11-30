@@ -1,6 +1,6 @@
 # Saath · साथ
 
-A Hindi/Hinglish medicine companion prototype for one fictional family. React + FastAPI + PostgreSQL, with optional Vapi browser voice. Parent confirmation, family approval, and simulated pharmacy fulfilment share the same persisted records.
+A Hindi/Hinglish medicine companion prototype with persistent user accounts and a separate dummy family profile. React + FastAPI + PostgreSQL, with optional Vapi browser voice. Parent confirmation, family approval, and simulated pharmacy fulfilment share the same persisted records.
 
 ## Start with Docker
 
@@ -9,9 +9,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open http://localhost:8000/parent. Use **Share demo** to open the family and pharmacy views on another browser or device. Phone microphone use requires HTTPS; a plain LAN HTTP address does not enable live voice.
+Open http://localhost:8000 and create an account, or sign in to the shared dummy account with username **testuer** and password **tesuser**. New accounts start with their own parent/family names and an empty medicine plan. Add an existing prescribed plan from **Care profile**. Use the sharing icon for role-specific links that work on another browser or device and expire after seven days. Phone microphone use requires HTTPS; a plain LAN HTTP address does not enable live voice.
 
-The default mode is a key-free demo with explicit forms and confirmation. Pharmacy fulfilment and catalogue prices are always simulated. Live voice requires a saved Vapi assistant and credentials; see [voice setup](docs/voice.md).
+The application requires sign-in; typed workflows work without voice credentials. Pharmacy fulfilment and catalogue prices are always simulated. Live voice requires a saved Vapi assistant and credentials; see [voice setup](docs/voice.md).
 
 ## Develop without Docker
 
@@ -25,6 +25,7 @@ cd apps/web
 npm ci
 npm run build
 cd ../..
+DATABASE_URL=sqlite:///./saath.db alembic upgrade head
 DATABASE_URL=sqlite:///./saath.db uvicorn apps.api.main:app --reload --port 8000
 ```
 
@@ -40,3 +41,9 @@ cd apps/web && npm run build
 See [demo guide](docs/demo.md), [API contract](docs/api-contract.md), [deployment](docs/deployment.md), and [verification results](docs/verification.md).
 
 This is a prototype with fictional medicine plans, sample prices, capability links, and no real purchases, messages, or phone calls. Do not put real patient data into this demo. Dose reports describe what a parent reports; Saath does not prescribe, change dosing, or infer adherence from silence.
+
+## Accounts
+
+Passwords use salted scrypt hashes. Browser login sessions use HttpOnly, SameSite cookies (Secure on HTTPS), expire after 30 days, and are revoked on sign-out. Account records and care profiles persist in PostgreSQL. Failed sign-in attempts are throttled. An account owner can use the three prototype views for their own care profile; the pharmacy view remains a simulation. Shared invitation links grant only their named role.
+
+`testuer` / `tesuser` is a deliberately shared dummy account. Its sample family and medicines are separate from registered accounts. Demo reset affects everyone using this one shared dummy profile, and cannot reset a registered user's profile. Username/password registration is supported; email verification and password recovery are not yet implemented.

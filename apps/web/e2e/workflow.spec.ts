@@ -1,6 +1,21 @@
 import { test, expect } from '@playwright/test';
 
 test('correct one refill draft, obtain family approval, record pharmacy delivery', async ({ page, browser }, testInfo) => {
+  await page.goto('/family');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Username', {exact:true}).fill('family_' + Date.now());
+  await page.getByLabel('Your name', {exact:true}).fill('Kiran');
+  await page.getByLabel('Parent’s name', {exact:true}).fill('Meera');
+  await page.getByLabel('Password', {exact:true}).fill('test-account-password');
+  await page.getByRole('button', { name: 'Create account', exact: true }).last().click();
+  await expect(page.getByRole('heading', {name:'Your care profile'})).toBeVisible();
+  await page.getByLabel('Medicine name', {exact:true}).fill('Amlodipine');
+  await page.getByLabel('Prescribed strength', {exact:true}).fill('5 mg');
+  await page.getByLabel('Familiar spoken label', {exact:true}).fill('Subah wali dawai');
+  await page.getByLabel('Tablets per strip', {exact:true}).fill('10');
+  await page.getByLabel('Sample price per strip (₹)', {exact:true}).fill('42');
+  await page.getByRole('button', {name:'Add saved medicine'}).click();
+  await expect(page.getByText('Saved medicine added.', {exact:true})).toBeVisible();
   await page.goto('/parent');
   await expect(page.getByRole('heading', { name: /Namaste/ })).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Tablets remaining' }).fill('2');

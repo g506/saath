@@ -7,6 +7,7 @@ import pytest
 
 from fastapi.testclient import TestClient
 from apps.api.main import app
+from apps.api.services import create_session
 
 @pytest.fixture
 def client():
@@ -15,7 +16,7 @@ def client():
 
 @pytest.fixture
 def roles(client):
-    result = client.post('/api/sessions').json()
+    result = create_session()
     return {role: {'Authorization': 'Bearer '+token} for role,token in result['tokens'].items()}
 
 def post(client, path, role, payload, expected=200):
@@ -79,7 +80,7 @@ def test_concurrent_duplicate_approval_is_recorded_once(client,roles):
     assert len([e for e in state['events'] if e['action']=='Family approved refill']) == 1
 
 def test_roles_isolation_decline_and_scoped_reset(client,roles):
-    other = client.post('/api/sessions').json()
+    other = create_session()
     other_parent = {'Authorization':'Bearer '+other['tokens']['parent']}
     refill = draft(client,roles)
     post(client,f"/refills/{refill['id']}/submit",roles['family'],{'version':1,'idempotency_key':'x'},403)
