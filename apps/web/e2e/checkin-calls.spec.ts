@@ -79,3 +79,21 @@ test('child saves call questions and previews confirmed readings without dialing
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:testInfo.outputPath('checkin-calls-mobile.png'),fullPage:true});
 });
+
+
+test('live call control reconnects when server setup is completed without losing draft changes',async({page})=>{
+ let ready=false;
+ await page.route('**/api/checkin-calls/plan',async route=>{
+  const response=await route.fetch(),plan=await response.json();
+  await route.fulfill({response,json:{...plan,is_demo:false,version:1,config:{...plan.config,phone_number:'+919876543210',parent_agreed:true},setup:{ready,scheduler_enabled:false,missing:ready?[]:['TWILIO_AUTH_TOKEN'],provider:'twilio'}}});
+ });
+ await page.goto('/family');await page.getByRole('button',{name:'Sign in to demo',exact:true}).click();
+ const call=page.getByRole('button',{name:'Call parent now',exact:true});
+ await expect(call).toBeDisabled();
+ ready=true;
+ await expect(call).toBeEnabled({timeout:10000});
+ await expect(page.getByLabel('Enable scheduled calls',{exact:true})).toBeDisabled();
+ await page.getByLabel('Parent’s phone number',{exact:true}).fill('9876543211');
+ await expect(call).toBeDisabled();
+ await expect(page.getByLabel('Parent’s phone number',{exact:true})).toHaveValue('9876543211');
+});
